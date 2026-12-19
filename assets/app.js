@@ -31,6 +31,7 @@
       case 'bps': return v.toFixed(2) + ' bps';
       case 'ratio': return v.toFixed(4);
       case 'x': return v.toFixed(2) + 'x';
+      case 'count': return Math.abs(v) < 1000 ? int.format(v) : cmp.format(v);
       default: return num(v);
     }
   }
@@ -47,6 +48,7 @@
   const M = (def, src, notes) => ({ def, src, notes });
   const SRC = {
     llama: 'DefiLlama, api.llama.fi (Pharaoh V3, V3 Legacy, DLMM, CL and Legacy adapters)',
+    dex: "V3, V3 Legacy and DLMM: Pharaoh's public indexer (gateway.kingdom.dev). CL (2023) and Legacy (2024): DefiLlama (api.llama.fi)",
     llamaAvax: 'DefiLlama, api.llama.fi/overview/dexs/Avalanche',
     ix: "Pharaoh's public indexer, gateway.kingdom.dev/avalanche/subgraph/v1/graphql",
     rpc: 'Avalanche C-Chain public RPC (archive), api.avax.network/ext/bc/C/rpc',
@@ -58,14 +60,14 @@
   const SPECS = {
     volume_by: { file: 'dex', title: 'Trading volume by deployment', unit: 'usd', type: 'stack', wide: true,
       series: [{ k: 'vol_v3', label: 'V3 (CL)', agg: 'sum' }, { k: 'vol_dlmm', label: 'DLMM', agg: 'sum' }, { k: 'vol_v3_legacy', label: 'V3 Legacy', agg: 'sum' }, { k: 'vol_cl_old', label: 'CL (2023)', agg: 'sum' }, { k: 'vol_legacy_old', label: 'Legacy (2024)', agg: 'sum' }],
-      m: M('Spot swap volume in USD per UTC day for each Pharaoh deployment on Avalanche. V3 (concentrated liquidity) and V3 Legacy (classic pools) launched 2025-10-08, DLMM (liquidity book) 2026-05-13. CL (2023) and Legacy (2024) are the earlier deployments.', SRC.llama,
-        'Each swap counted once, on the input side. V3, V3 Legacy and DLMM are checked against the Pharaoh indexer every day (DefiLlama reads the same indexer, so that check is consistency only) and, independently, against GeckoTerminal candles for the three busiest V3 pools over 7 days.') },
+      m: M('Spot swap volume in USD per UTC day for each Pharaoh deployment on Avalanche. V3 (concentrated liquidity) and V3 Legacy (classic pools) launched 2025-10-08, DLMM (liquidity book) 2026-05-13. CL (2023) and Legacy (2024) are the earlier deployments.', SRC.dex,
+        'Each swap counted once. Checked every run against GeckoTerminal candles for the three busiest V3 and two busiest DLMM pools over 7 days (tolerance 5%), and against DefiLlama over 30 days (5%). The indexer is used instead of DefiLlama for current deployments because DefiLlama has had single days far off (DLMM on 2026-11-27: 8.5M vs 13.1M; GeckoTerminal agreed with the indexer). Small test volume before the 2025-10-08 launch is not counted.') },
     volume_cum: { file: 'dex', title: 'Trading volume, all time', unit: 'usd', series: [{ k: 'volume_cum', label: 'Cumulative volume', agg: 'last' }],
-      m: M('Running total of daily volume across all deployments since 2023-12-12.', SRC.llama, 'Sum of the daily series above; no separate all-time source.') },
-    share: { file: 'dex', title: 'Share of Avalanche DEX volume', unit: 'pct', series: [{ k: 'share_pct', label: 'Pharaoh share', agg: 'mean', wk: A => ratio(A('volume', 'sum'), A('avax_dex', 'sum'), 100) }],
-      m: M('Pharaoh volume divided by the volume of every DEX DefiLlama tracks on Avalanche, same day.', SRC.llamaAvax, 'Both numbers come from DefiLlama, so they use the same method. Aggregator routing is not volume; it shows up at the DEX that filled the trade. Weekly view divides weekly totals.') },
+      m: M('Running total of daily volume across all deployments since 2023-12-12.', SRC.dex, 'Sum of the daily series above; no separate all-time source.') },
+    share: { file: 'dex', title: 'Share of Avalanche DEX volume', unit: 'pct', series: [{ k: 'share_pct', label: 'Pharaoh share', agg: 'mean', wk: A => ratio(A('volume_defillama', 'sum'), A('avax_dex', 'sum'), 100) }],
+      m: M('Pharaoh volume as DefiLlama reports it, divided by the volume of every DEX DefiLlama tracks on Avalanche, same day.', SRC.llamaAvax, 'Both numbers come from DefiLlama, so they use the same method (the volume charts use the indexer, which can differ on single days). Aggregator routing is not volume; it shows up at the DEX that filled the trade. Weekly view divides weekly totals.') },
     turnover: { file: 'dex', title: 'Volume to TVL', unit: 'x', series: [{ k: 'turnover', label: 'Daily volume / TVL', agg: 'mean', wk: A => ratio(A('volume', 'sum'), A('tvl', 'mean'), 1 / 7) }],
-      m: M('Daily volume divided by TVL at the end of the day: how many times the liquidity traded over in a day.', SRC.llama, 'High values mean liquidity is used intensively (concentrated liquidity and stablecoin pools trade over many times a day). Weekly view is the weekly average daily volume divided by the weekly average TVL.') },
+      m: M('Daily volume divided by TVL at the end of the day: how many times the liquidity traded over in a day.', 'Volume: ' + SRC.dex + '. TVL: ' + SRC.llama, 'High values mean liquidity is used intensively (concentrated liquidity and stablecoin pools trade over many times a day). Weekly view is the weekly average daily volume divided by the weekly average TVL.') },
 
     tvl_by: { file: 'dex', title: 'Total value locked by deployment', unit: 'usd', type: 'stack', wide: true,
       series: [{ k: 'tvl_v3', label: 'V3 (CL)', agg: 'last' }, { k: 'tvl_dlmm', label: 'DLMM', agg: 'last' }, { k: 'tvl_v3_legacy', label: 'V3 Legacy', agg: 'last' }, { k: 'tvl_cl_old', label: 'CL (2023)', agg: 'last' }, { k: 'tvl_legacy_old', label: 'Legacy (2024)', agg: 'last' }],
@@ -73,19 +75,19 @@
         'Moves with token prices as well as deposits. The latest V3 and DLMM values are checked against the Pharaoh indexer (tolerance 10%: the two price tokens differently). The Dune version showed only the earlier deployments.') },
 
     fees: { file: 'dex', title: 'Swap fees and the share paid to xPHAR voters', unit: 'usd', series: [{ k: 'fees', label: 'Swap fees', agg: 'sum' }, { k: 'holders_revenue', label: 'To xPHAR voters', agg: 'sum' }],
-      m: M('Swap fees paid by traders per day, all deployments. "To xPHAR voters" is the part of fees, plus vote incentives, that DefiLlama attributes to xPHAR holders who vote for pools.', SRC.llama,
-        'On Pharaoh most swap fees go to voters rather than to liquidity providers, who are paid in emissions instead. Vote incentives (bribes) are included in the voter series as DefiLlama reports them, so it can exceed fees on some days.') },
+      m: M('Swap fees paid by traders per day, all deployments. "To xPHAR voters" is the part of the fees paid to xPHAR holders who voted for the pools (vote incentives not included).', SRC.dex,
+        'On Pharaoh almost all swap fees go to voters rather than to liquidity providers, who are paid in emissions instead. A small part goes to the treasury. Over 30 days the indexer matched DefiLlama within 0.4% for V3 fees and 4% for DLMM.') },
     fees_cum: { file: 'dex', title: 'Swap fees, all time', unit: 'usd', series: [{ k: 'fees_cum', label: 'Cumulative fees', agg: 'last' }],
-      m: M('Running total of daily swap fees across all deployments.', SRC.llama, 'Includes the vote incentives DefiLlama counts as fees for V3 and DLMM.') },
+      m: M('Running total of daily swap fees across all deployments.', SRC.dex, 'Sum of the daily series; vote incentives are not fees and are not included.') },
     fee_bps: { file: 'dex', title: 'Average fee rate', unit: 'bps', series: [{ k: 'fee_bps', label: 'Fees / volume', agg: 'mean', wk: A => ratio(A('fees', 'sum'), A('volume', 'sum'), 1e4) }],
-      m: M('Fees divided by volume, in basis points (1 bps = 0.01%).', SRC.llama, 'A volume-weighted average across all pools: stablecoin pools charge far less than volatile pairs. Weekly view divides weekly totals.') },
+      m: M('Fees divided by volume, in basis points (1 bps = 0.01%).', SRC.dex, 'A volume-weighted average across all pools: stablecoin pools charge far less than volatile pairs. Weekly view divides weekly totals.') },
     holders_share: { file: 'dex', title: 'Voter share of fees', unit: 'pct', series: [{ k: 'holders_share_pct', label: 'To voters / fees', agg: 'mean', wk: A => ratio(A('holders_revenue', 'sum'), A('fees', 'sum'), 100) }],
-      m: M('Revenue to xPHAR voters divided by swap fees.', SRC.llama, 'Can exceed 100% on days with large vote incentives. Weekly view divides weekly totals.') },
+      m: M('Fees paid to xPHAR voters divided by swap fees.', SRC.dex, 'The rest goes to the protocol treasury (and, for the 2023 and 2024 deployments, to liquidity providers). Weekly view divides weekly totals.') },
 
     swaps_by: { file: 'trades', title: 'Trades per day by pool type', unit: 'count', type: 'stack', wide: true,
       series: [{ k: 'swaps_cl', label: 'V3 CL', agg: 'sum' }, { k: 'swaps_dlmm', label: 'DLMM', agg: 'sum' }, { k: 'swaps_legacy', label: 'V3 Legacy', agg: 'sum' }],
       m: M('Swap events in Pharaoh pools per UTC day, since the V3 launch (2025-10-08). One trade routed through three pools counts three swaps.', SRC.ix,
-        'Every run, the swaps of the busiest V3 pool on the last day are counted straight from the RPC (eth_getLogs) and must match the indexer exactly. The earlier 2023/2024 deployments are not indexed and not included.') },
+        'Every run, the swaps of the busiest V3 pool on the last day are counted from raw Swap logs (Routescan) and must match the indexer exactly. The earlier 2023/2024 deployments are not indexed and not included.') },
     traders: { file: 'trades', title: 'Unique traders per day', unit: 'count', series: [{ k: 'traders', label: 'Traders', agg: 'mean' }],
       m: M('Distinct transaction senders (tx.origin) that swapped in a V3 CL or V3 Legacy pool that day.', SRC.ix,
         'DLMM swaps are not included: the indexer does not store the transaction sender for them (about a fifth of volume). Bots and aggregator executors count as traders. Weekly view is the average of daily values, because summing would count the same address once per day.') },

@@ -3,3 +3,4 @@ __pycache__/
 .env
 data/.staging/
 data/cache/backfill.log
+data/cache/*.log

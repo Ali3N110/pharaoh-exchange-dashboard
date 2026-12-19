@@ -133,11 +133,12 @@ def levels(cache, days):
 
 
 # ---- PHAR mints and burns (Transfer from / to the zero address) ---------------------------------
-def _logs(address, topic_filter, from_block, to_block):
+def _logs(address, topic_filter, from_block, to_block, topic0=TRANSFER):
     """All matching logs from Routescan, paging by block range so no page limit is hit."""
     out, start = [], from_block
     while start <= to_block:
-        j = http_json(f"{RS}?module=logs&action=getLogs&address={address}&topic0={TRANSFER}&{topic_filter}"
+        extra = "&" + topic_filter if topic_filter else ""
+        j = http_json(f"{RS}?module=logs&action=getLogs&address={address}&topic0={topic0}{extra}"
                       f"&fromBlock={start}&toBlock={to_block}&page=1&offset=1000", timeout=60)
         rows = j["result"] if isinstance(j.get("result"), list) else []
         if j.get("status") != "1" and rows == [] and "No records" not in str(j.get("message", "")) + str(j.get("result", "")):
@@ -179,17 +180,7 @@ def phar_burns(from_block, to_block):
     return {d: token_amount(v, 18) for d, v in tot.items()}, {d: token_amount(v, 18) for d, v in by_x.items()}
 
 
-def count_swap_logs(pool, from_block, to_block, span=2048):
-    """Swap events emitted by one V3 CL pool in [from_block, to_block], counted straight from the RPC."""
-    n, a = 0, from_block
-    while a <= to_block:
-        b = min(a + span - 1, to_block)
-        try:
-            logs = rpc(C_RPC, "eth_getLogs", [{"address": pool, "topics": [CL_SWAP], "fromBlock": hex(a), "toBlock": hex(b)}])
-        except FetchError as e:
-            if span > 256 and ("range" in str(e).lower() or "limit" in str(e).lower() or "too many" in str(e).lower()):
-                return count_swap_logs(pool, from_block, to_block, span // 4)
-            raise
-        n += len(logs)
-        a = b + 1
-    return n
+def count_swap_logs(pool, from_block, to_block):
+    """Swap events emitted by one V3 CL pool in [from_block, to_block], read as raw logs from Routescan.
+    (The public RPC caps eth_getLogs at 100 blocks, which would take hundreds of calls for one day.)"""
+    return len(_logs(pool, "", from_block, to_block, topic0=CL_SWAP))

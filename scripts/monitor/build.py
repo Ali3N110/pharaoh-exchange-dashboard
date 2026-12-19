@@ -50,21 +50,38 @@ def build(now=None):
     out = {}
     last30 = S.day_range(S.add_days(lcd, -29), lcd)
 
-    # ================================================================ DEX: volume, TVL, fees (DefiLlama)
+    # ================================================================ DEX: volume, TVL, fees
+    # Current deployments (V3, V3 Legacy, DLMM): Pharaoh's indexer, from the V3 launch. It matches GeckoTerminal pool
+    # candles to within 0.1%, while DefiLlama (which reads the same indexer in hourly windows) has had single days
+    # far off (DLMM 2026-11-27: 8.5M vs 13.1M, GeckoTerminal agreed with the indexer).
+    # Earlier deployments (CL 2023, Legacy 2024) are not indexed: DefiLlama. TVL for all: DefiLlama (on-chain balances).
     log("defillama: volume, fees, holder revenue, TVL per version")
-    vol, tvl, fees, hrev, first_day = {}, {}, {}, {}, {}
+    CURRENT = {"v3": "ClProtocolDayData", "v3_legacy": "LegacyProtocolDayData", "dlmm": "DLMMProtocolDayData"}
+    lvol, tvl, fees, hrev, first_day = {}, {}, {}, {}, {}
     for key, slug, _ in L.VERSIONS:
-        vol[key] = S.cut(L.volume(slug), lcd)
+        lvol[key] = S.cut(L.volume(slug), lcd)
         tvl[key] = S.cut(L.tvl(slug), lcd)
-        fees[key] = S.cut(L.fees(slug, "dailyFees"), lcd)
-        hrev[key] = S.cut(L.fees(slug, "dailyHoldersRevenue"), lcd)
-        first_day[key] = min(vol[key])
-    start = min(first_day.values())
+        first_day[key] = min(lvol[key])
+        if key not in CURRENT:
+            fees[key] = S.cut(L.fees(slug, "dailyFees"), lcd)
+            hrev[key] = S.cut(L.fees(slug, "dailyHoldersRevenue"), lcd)
+    log("indexer: protocol day data")
+    ix = {k: S.cut(I.protocol_days(e), lcd) for k, e in CURRENT.items()}
+    vol = {k: v for k, v in lvol.items() if k not in CURRENT}
+    for k in CURRENT:
+        src = {d: r for d, r in ix[k].items() if d >= V3_START}
+        vol[k] = {d: r["volume"] for d, r in src.items()}
+        fees[k] = {d: r["fees"] for d, r in src.items()}
+        hrev[k] = {d: r["voter_fees"] for d, r in src.items()}
+    start = min(min(v) for v in vol.values())
     days = S.day_range(start, lcd)
     for key, _, _ in L.VERSIONS:
-        vol[key] = _full(vol[key], start, lcd, f"volume_{key}", rep)
-        fees[key] = _full(fees[key], start, lcd, f"fees_{key}", rep)
-        hrev[key] = _full(hrev[key], start, lcd, f"holders_revenue_{key}", rep)
+        tag = "indexer" if key in CURRENT else "defillama"
+        vol[key] = _full(vol[key], start, lcd, f"volume_{key}_{tag}", rep)
+        fees[key] = _full(fees[key], start, lcd, f"fees_{key}_{tag}", rep)
+        hrev[key] = _full(hrev[key], start, lcd, f"voter_fees_{key}_{tag}", rep)
+        # DefiLlama's own series for the current deployments feeds the share of Avalanche DEX volume and the checks
+        lvol[key] = _full(lvol[key], start, lcd, f"volume_{key}_defillama", rep) if key in CURRENT else vol[key]
         # TVL may start a little after volume; before its first point it is unknown, not zero
         t = tvl[key]
         tgap = [d for d in S.day_range(min(t), lcd) if d not in t]
@@ -73,24 +90,27 @@ def build(now=None):
 
     def total(m):
         return {d: (None if any(m[k][d] is None for k in m) else sum(m[k][d] for k in m)) for d in days}
-    volume, tvl_tot, fees_tot, hrev_tot = total(vol), total(tvl), total(fees), total(hrev)
+    volume, tvl_tot, fees_tot, hrev_tot, volume_llama = total(vol), total(tvl), total(fees), total(hrev), total(lvol)
     avax_dex = S.cut(L.avalanche_dex_total(), lcd)
-    share = {d: volume[d] / avax_dex[d] * 100 for d in days if volume[d] is not None and avax_dex.get(d)}
-    rep.require("share_le_100", "Pharaoh volume never exceeds total Avalanche DEX volume (same provider)",
+    # Share uses DefiLlama on both sides, so numerator and denominator come from the same method.
+    share = {d: volume_llama[d] / avax_dex[d] * 100 for d in days if volume_llama[d] is not None and avax_dex.get(d)}
+    rep.require("share_le_100", "Pharaoh volume never exceeds total Avalanche DEX volume (DefiLlama, both sides)",
                 all(v <= 100.0001 for v in share.values()), f"max={max(share.values()):.2f}%")
     turnover = {d: volume[d] / tvl_tot[d] for d in days if volume[d] is not None and tvl_tot[d]}
     fee_bps = {d: fees_tot[d] / volume[d] * 1e4 for d in days if volume[d] and fees_tot[d] is not None}
     hshare = {d: hrev_tot[d] / fees_tot[d] * 100 for d in days if fees_tot[d] and hrev_tot[d] is not None}
     for k, s in [("volume", volume), ("tvl", tvl_tot), ("fees", fees_tot), ("holders_revenue", hrev_tot)]:
         rep.sanity_nonneg(k, {d: v for d, v in s.items() if v is not None})
+    rep.require("voter_le_fees", "Fees paid to voters never exceed swap fees (current deployments, indexer)",
+                all(hrev[k][d] <= fees[k][d] * 1.0001 + 1 for k in CURRENT for d in days if hrev[k][d] is not None and fees[k][d] is not None), "")
     rep.flag_jumps("volume", {d: v for d, v in volume.items() if v is not None and d >= V3_START})
     rep.flag_jumps("tvl", {d: v for d, v in tvl_tot.items() if v is not None and d >= V3_START})
 
     cols = {"volume": volume, "tvl": tvl_tot, "fees": fees_tot, "holders_revenue": hrev_tot,
             "volume_cum": S.cumulative({d: v or 0 for d, v in volume.items()}),
             "fees_cum": S.cumulative({d: v or 0 for d, v in fees_tot.items()}),
-            "avax_dex": {d: avax_dex.get(d) for d in days}, "share_pct": share, "turnover": turnover,
-            "fee_bps": fee_bps, "holders_share_pct": hshare}
+            "volume_defillama": volume_llama, "avax_dex": {d: avax_dex.get(d) for d in days}, "share_pct": share,
+            "turnover": turnover, "fee_bps": fee_bps, "holders_share_pct": hshare}
     for key, _, _ in L.VERSIONS:
         cols[f"vol_{key}"], cols[f"tvl_{key}"], cols[f"fees_{key}"] = vol[key], tvl[key], fees[key]
     out["dex"] = S.to_columns(cols, days)
@@ -98,16 +118,15 @@ def build(now=None):
     out["events"] = sorted(({"name": f"{label} launch", "date": first_day[k]} for k, _, label in L.VERSIONS if k != "v3_legacy"),
                            key=lambda e: e["date"])
 
-    # ---------------------------------------------------------------- cross-checks: indexer and GeckoTerminal
-    log("indexer: protocol day data")
-    ix = {"v3": I.protocol_days("ClProtocolDayData"), "v3_legacy": I.protocol_days("LegacyProtocolDayData"),
-          "dlmm": I.protocol_days("DLMMProtocolDayData")}
-    for key in ix:
-        a = {d: vol[key][d] for d in last30}
-        b = {d: (ix[key].get(d) or {}).get("volume") for d in last30}
-        rep.compare_series(f"vol_{key}_indexer", f"Daily volume {key}: DefiLlama vs Pharaoh indexer (last 30 days; DefiLlama reads the same indexer, consistency only)",
+    # ---------------------------------------------------------------- cross-checks: DefiLlama vs indexer
+    for key in CURRENT:
+        a = {d: lvol[key][d] for d in last30}
+        b = {d: vol[key][d] for d in last30}
+        rep.compare_series(f"vol_{key}_llama_daily", f"Daily volume {key}: DefiLlama vs Pharaoh indexer (last 30 days; DefiLlama reads the indexer in hourly windows, logged only)",
                            a, b, [d for d in last30 if (a[d] or 0) > 10000], tol_pct=15.0, hard=False)
     for key in ("v3", "dlmm"):
+        rep.reconcile(f"vol_{key}_llama_30d", f"30-day volume {key}: Pharaoh indexer vs DefiLlama",
+                      sum(vol[key][d] for d in last30), sum(lvol[key][d] for d in last30), tol_pct=5.0)
         rep.reconcile(f"tvl_{key}_indexer", f"TVL {key} on {lcd}: DefiLlama (on-chain balances) vs Pharaoh indexer",
                       tvl[key][lcd], (ix[key].get(lcd) or {}).get("tvl"), tol_pct=10.0)
 
@@ -122,6 +141,9 @@ def build(now=None):
     v7 = I.pool_window(cl, w7[0], lcd)
     v1 = I.pool_window(cl, lcd, lcd)
     by7 = sorted(cl, key=lambda p: -v7.get(p["pool"], {}).get("volume", 0))[:3]
+    dl = [p for p in pools if p["type"] == "DLMM"]
+    v7.update(I.pool_window(dl, w7[0], lcd))
+    by7 += sorted(dl, key=lambda p: -v7.get(p["pool"], {}).get("volume", 0))[:2]
     busiest = max(cl, key=lambda p: v1.get(p["pool"], {}).get("volume", 0)) if cl else None
 
     # GeckoTerminal (independent: its own decoding of the pool's Swap events). Its free API is shared by
@@ -133,12 +155,12 @@ def build(now=None):
             g = M.ohlcv_day(p["pool"], limit=10)
             gsum = sum(g.get(d, (0, 0))[1] for d in w7)
             checked.append(p["name"])
-            rep.reconcile(f"pool_vol_{p['pool'][:8]}", f"7-day volume of {p['name']} (V3 CL): GeckoTerminal candles vs Pharaoh indexer",
+            rep.reconcile(f"pool_vol_{p['pool'][:8]}", f"7-day volume of {p['name']} ({p['type']}): GeckoTerminal candles vs Pharaoh indexer",
                           gsum, v7[p["pool"]]["volume"], tol_pct=5.0)
         gt_top = M.top_pools_24h(15)
     except Exception as e:  # noqa: BLE001
         if not checked:
-            rep.skipped("pool_vol_gt", "7-day volume of the 3 busiest V3 CL pools: GeckoTerminal candles vs Pharaoh indexer", str(e)[-80:])
+            rep.skipped("pool_vol_gt", "7-day volume of the 3 busiest V3 CL and 2 busiest DLMM pools: GeckoTerminal candles vs Pharaoh indexer", str(e)[-80:])
 
     # ================================================================ Trades and traders (indexer)
     tdays = S.day_range(V3_START, lcd)
@@ -157,14 +179,14 @@ def build(now=None):
     for k, s in [("swaps", swaps), ("traders", traders)]:
         rep.sanity_nonneg(k, s)
         rep.flag_jumps(k, s)
-    # independent: count Swap logs of the busiest V3 pool on the last day straight from the RPC
-    log("rpc: swap log count for the busiest V3 pool")
+    # independent: count raw Swap logs of the busiest V3 pool on the last day (Routescan log API)
+    log("routescan: swap log count for the busiest V3 pool")
     states_path = os.path.join(CACHE, "token_state.json")
     states = C.update_states(states_path, V3_START, today, log=log)
     if busiest and lcd in states and today in states:
         n_rpc = C.count_swap_logs(busiest["pool"], states[lcd][0], states[today][0] - 1)
         n_ix = I.pool_day_swaps(busiest["pool"], lcd)
-        rep.reconcile("swaps_rpc", f"Swaps in {busiest['name']} on {lcd}: Swap logs from the RPC vs Pharaoh indexer", n_rpc, n_ix, tol_pct=0.0)
+        rep.reconcile("swaps_rpc", f"Swaps in {busiest['name']} on {lcd}: raw Swap logs (Routescan) vs Pharaoh indexer", n_rpc, n_ix, tol_pct=0.0)
     out["trades"] = S.to_columns({"swaps": swaps, "swaps_cl": sw_cl, "swaps_legacy": sw_lg, "swaps_dlmm": sw_dl,
                                   "traders": traders, "new_traders": new_traders, "cum_traders": cum_traders,
                                   "avg_trade_usd": avg_trade, "volume_indexed": ivol}, tdays)

@@ -116,17 +116,26 @@ def main():
         ok = diff is not None and diff <= tol
         rows.append((name, published, recomputed, diff, tol, "ok" if ok else "CHECK", how))
 
-    # 1-3. Volume, fees and TVL: the indexer's protocol day data (pipeline publishes DefiLlama). The 2023 and 2024
-    # deployments are not indexed; their share of current volume is tiny, so the tolerance allows for it.
+    # 1-2. Volume and fees: DefiLlama, all five deployments (the pipeline publishes the indexer for the three current ones).
     days = [start30 + timedelta(days=i) for i in range(30)]
-    ix = [ix_days(e, start30, lcd) for e in ("ClProtocolDayData", "LegacyProtocolDayData", "DLMMProtocolDayData")]
-    complete = all(d in t for t in ix[:2] for d in days)
-    vol = sum(float(t[d]["volumeUSD"]) for t in ix for d in days if d in t) if complete else None
-    fees = sum(float(t[d]["feesUSD"]) for t in ix for d in days if d in t) if complete else None
-    tvl = sum(float(t[lcd]["tvlUSD"]) for t in ix if lcd in t)
-    row("Volume, last 30 days", k["volume_30d"]["value"], vol, "indexer protocol day data, V3 + Legacy + DLMM", 5.0)
-    row("Swap fees, last 30 days", k["fees_30d"]["value"], fees, "indexer protocol day data", 10.0)
-    row("TVL, end of last day", k["tvl"]["value"], tvl, "indexer protocol day data", 10.0)
+    slugs = ("pharaoh-v3", "pharaoh-dlmm", "pharaoh-v3-legacy", "pharaoh-cl", "pharaoh-legacy")
+
+    def llama_30d(path):
+        tot = 0.0
+        for s in slugs:
+            pts = {datetime.fromtimestamp(int(t), timezone.utc).date(): v for t, v in get(f"https://api.llama.fi/summary/{path.format(s)}")["totalDataChart"]}
+            if not all(d in pts for d in days):
+                return None
+            tot += sum(pts[d] for d in days)
+        return tot
+    row("Volume, last 30 days", k["volume_30d"]["value"], llama_30d("dexs/{}"), "DefiLlama, five adapters", 5.0)
+    row("Swap fees, last 30 days", k["fees_30d"]["value"], llama_30d("fees/{}?dataType=dailyFees"), "DefiLlama, five adapters", 10.0)
+
+    # 3. TVL of the current deployments: indexer (published values are DefiLlama, priced from on-chain balances)
+    dex = json.load(open(os.path.join(ROOT, "data", "dex.json")))
+    cur = sum(dex[c][-1] for c in ("tvl_v3", "tvl_dlmm", "tvl_v3_legacy"))
+    ix = [ix_days(e, lcd, lcd) for e in ("ClProtocolDayData", "LegacyProtocolDayData", "DLMMProtocolDayData")]
+    row("TVL, V3 + Legacy + DLMM", cur, sum(float(t[lcd]["tvlUSD"]) for t in ix if lcd in t), "indexer protocol day data", 10.0)
 
     # 4. Traders on the last day: every swap row fetched and counted (pipeline pages distinct origins)
     row(f"Traders on {lcd}", trades["traders"][-1], distinct_traders(lcd), "all ClSwap+LegacySwap origins counted in Python", 0.0)
@@ -157,8 +166,8 @@ def main():
         fr = f"{r:,.4f}" if r is not None else "n/a"
         fd = f"{d:.4f}" if d is not None else "n/a"
         print(f"{n:30} {fp:>18} {fr:>18} {fd:>8} {t:>6}  {s:6}  {how}")
-    print("\nNot recomputed by a second path: share of Avalanche DEX volume (DefiLlama only), trades per day 30-day average"
-          " (the pipeline checks one pool's swaps against raw RPC logs every run), all-time traders.")
+    print("\nNot recomputed by a second path: TVL of the 2023 and 2024 deployments (DefiLlama only), share of Avalanche DEX volume (DefiLlama only), trades per day 30-day average"
+          " (the pipeline checks one pool's swaps against raw Swap logs every run), all-time traders.")
     return 0 if all(r[5] == "ok" for r in rows) else 1
 
 

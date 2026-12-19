@@ -25,7 +25,7 @@ Every run writes `data/validation.json`. A failed hard check stops the publish a
 
 - DefiLlama TVL vs the Pharaoh indexer (10%); DefiLlama volume vs the indexer (logged, DefiLlama reads the indexer).
 - 7-day volume of the three busiest V3 pools: indexer vs GeckoTerminal candles (5%; logged as skipped when GeckoTerminal rate-limits).
-- Swaps of the busiest V3 pool on the last day: indexer vs raw Swap logs from the RPC (exact).
+- Swaps of the busiest V3 pool on the last day: indexer vs raw Swap logs from Routescan (exact).
 - PHAR burned per day: mints minus supply change vs burn Transfer logs (0.01%); xPHAR `totalBurned()` change vs burn logs from xPHAR (0.01%); convert penalty equals half of PHAR converted (0.1%).
 - xPHAR supply and p33 rate: RPC vs indexer (0.5%). PHAR price: indexer vs CoinGecko (5%).
 - No gaps, no negative values, no 10x day-over-day jumps in the last 30 days, supply never above the 1B cap.
