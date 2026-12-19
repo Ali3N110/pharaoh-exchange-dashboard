@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pharaoh Exchange Dashboard: volume, TVL, fees, traders, PHAR and xPHAR</title>
+<meta name="description" content="Daily data for Pharaoh Exchange, the Avalanche DEX: volume, TVL, fees, trades, traders, PHAR burn, xPHAR and p33. Every headline is cross-checked against a second source and reproducible from open scripts.">
+<meta name="theme-color" content="#0e0d10">
+<link rel="canonical" href="https://ali3n110.github.io/pharaoh-exchange-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pharaoh Exchange Dashboard">
+<meta property="og:description" content="Volume, TVL, fees, traders, PHAR burn, xPHAR and p33. Daily, UTC, cross-checked.">
+<meta property="og:url" content="https://ali3n110.github.io/pharaoh-exchange-dashboard/">
+<meta property="og:image" content="https://ali3n110.github.io/pharaoh-exchange-dashboard/assets/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@0x_Ali3N">
+<meta name="twitter:title" content="Pharaoh Exchange Dashboard">
+<meta name="twitter:description" content="Volume, TVL, fees, traders, PHAR burn, xPHAR and p33. Daily, UTC, cross-checked.">
+<meta name="twitter:image" content="https://ali3n110.github.io/pharaoh-exchange-dashboard/assets/og.png?v=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="data/kpis.json" as="fetch" crossorigin>
+<link rel="preload" href="data/meta.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/uPlot.min.css" media="print" onload="this.media='all'">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#overview" aria-label="Pharaoh Exchange Dashboard, back to top">
+      <img src="assets/favicon.svg" width="24" height="24" alt="">
+      <span>Pharaoh Exchange Dashboard</span>
+    </a>
+    <div class="status">
+      <span id="health" class="pill" role="status">Loading data</span>
+      <span class="updated">Data through <time id="through">...</time> UTC</span>
+      <button id="theme" class="icon-btn" type="button" aria-label="Switch to light theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="wrap nav" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#volume">Volume</a><a href="#liquidity">Liquidity</a><a href="#fees">Fees</a><a href="#activity">Traders</a><a href="#token">PHAR, xPHAR, p33</a><a href="#pools">Pools</a><a href="#method">Methodology</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+  <section id="overview" aria-labelledby="h-overview">
+    <h1 id="h-overview" class="sr-only">Pharaoh Exchange overview</h1>
+    <p class="lede">Daily data for Pharaoh Exchange on Avalanche. All times UTC. The current day is excluded until it ends. Changes compare the last 30 days with the 30 days before, unless a card says otherwise.</p>
+    <div id="kpis" class="kpis" aria-live="polite"></div>
+  </section>
+
+  <div class="controls" role="group" aria-label="Chart controls">
+    <div class="seg" role="radiogroup" aria-label="Time range" id="range">
+      <button type="button" role="radio" data-v="7">7D</button><button type="button" role="radio" data-v="30">30D</button><button type="button" role="radio" data-v="90">90D</button><button type="button" role="radio" data-v="365">1Y</button><button type="button" role="radio" data-v="0">All</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Grain" id="grain">
+      <button type="button" role="radio" data-v="d">Daily</button><button type="button" role="radio" data-v="w">Weekly</button>
+    </div>
+    <label class="check"><input type="checkbox" id="markers" checked> Launch markers</label>
+  </div>
+
+  <section id="volume" class="sec" data-files="dex" aria-labelledby="h-volume">
+    <h2 id="h-volume">Volume <a class="anchor" href="#volume" aria-label="Link to Volume">#</a></h2>
+    <div class="grid" style="--r:2;--n:3" data-charts="volume_by,share,volume_cum"></div>
+  </section>
+
+  <section id="liquidity" class="sec" data-files="dex" aria-labelledby="h-liquidity">
+    <h2 id="h-liquidity">Liquidity <a class="anchor" href="#liquidity" aria-label="Link to Liquidity">#</a></h2>
+    <div class="grid" style="--r:2;--n:2" data-charts="tvl_by,turnover"></div>
+  </section>
+
+  <section id="fees" class="sec" data-files="dex" aria-labelledby="h-fees">
+    <h2 id="h-fees">Fees <a class="anchor" href="#fees" aria-label="Link to Fees">#</a></h2>
+    <div class="grid" style="--r:2;--n:4" data-charts="fees,fees_cum,fee_bps,holders_share"></div>
+  </section>
+
+  <section id="activity" class="sec" data-files="trades" aria-labelledby="h-activity">
+    <h2 id="h-activity">Trades and traders <a class="anchor" href="#activity" aria-label="Link to Trades and traders">#</a></h2>
+    <div class="grid" style="--r:3;--n:5" data-charts="swaps_by,traders,new_traders,cum_traders,avg_trade"></div>
+  </section>
+
+  <section id="token" class="sec" data-files="token" aria-labelledby="h-token">
+    <h2 id="h-token">PHAR, xPHAR and p33 <a class="anchor" href="#token" aria-label="Link to PHAR, xPHAR and p33">#</a></h2>
+    <p class="prose">PHAR is the emissions token. Converting PHAR to xPHAR mints 1 xPHAR per PHAR and burns half of the PHAR; exiting xPHAR instantly returns half of it as PHAR. xPHAR holders vote and earn the swap fees of the pools they vote for. p33 is a vault (ERC-4626) that holds xPHAR and compounds its rewards.</p>
+    <div id="token-facts" class="facts"></div>
+    <div class="grid" style="--r:4;--n:8" data-charts="price,fdv,supply,burned,convert,xphar,p33_ratio,p33_share"></div>
+  </section>
+
+  <section id="pools" class="sec" data-files="pools" aria-labelledby="h-pools">
+    <h2 id="h-pools">Pools <a class="anchor" href="#pools" aria-label="Link to Pools">#</a></h2>
+    <div id="pools-table"></div>
+  </section>
+
+  <section id="method" class="sec" aria-labelledby="h-method">
+    <h2 id="h-method">Methodology and data health <a class="anchor" href="#method" aria-label="Link to Methodology">#</a></h2>
+    <div class="prose">
+      <p>A scheduled job fetches every source once a day, derives the series, and runs the checks below. If any hard check fails, nothing is published and the page keeps the last data that passed. Each chart has its own method note.</p>
+      <ul>
+        <li>Days are UTC days. A day appears only after it ends.</li>
+        <li>Weekly view uses ISO weeks (Monday to Sunday) and shows complete weeks only. Flows are summed, daily counts of distinct addresses are averaged (summing them would count the same address more than once), levels use the week's last day.</li>
+        <li>Deployments: V3 (concentrated liquidity) and V3 Legacy (classic pools) since 2025-10-08, DLMM (liquidity book) since 2026-05-13, and the earlier CL (2023) and Legacy (2024) deployments. Volume, TVL and fees cover all five; trades, traders and pools cover the three current ones.</li>
+        <li>Token amounts are read from the contracts in integer units and divided by 10^18. Levels (supply, balances, the p33 rate) are read at the first block of the next UTC day.</li>
+        <li>Dropped from the older Dune version: the trader ranking (it mostly listed bots and aggregator executors) and the trade size breakdown (the indexer stores swap sizes as text and cannot group them).</li>
+      </ul>
+      <p>Code and data: <a href="https://github.com/Ali3N110/pharaoh-exchange-dashboard">github.com/Ali3N110/pharaoh-exchange-dashboard</a>. Built by <a href="https://x.com/0x_Ali3N">Ali3N</a>. Not affiliated with Pharaoh. Not financial advice.</p>
+    </div>
+    <div id="checks"></div>
+  </section>
+</main>
+<footer class="wrap foot">Sources: DefiLlama, Pharaoh's public indexer, Avalanche public RPC, Routescan, GeckoTerminal, CoinGecko.</footer>
+<script src="assets/uPlot.iife.min.js" defer></script>
+<script src="assets/app.js" defer></script>
+</body>
+</html>
