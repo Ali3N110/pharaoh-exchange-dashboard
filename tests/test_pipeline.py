@@ -166,5 +166,25 @@ class FullSeries(unittest.TestCase):
         self.assertFalse(r.failed())
 
 
+class DlmmDecode(unittest.TestCase):
+    def test_volume_and_fees_from_packed_amounts(self):
+        from monitor.sources import chain as C
+
+        def word(x, y):  # bytes32 with X in the low 128 bits and Y in the high 128 bits
+            return format(x | (y << 128), "064x")
+
+        # swap 1: 2 WAVAX in, 20 USDC out (price 10), fee 0.002 WAVAX; swap 2: 30 USDC in, 3 WAVAX out, fee 0.03 USDC
+        logs = [{"data": "0x" + "0" * 64 + word(2 * 10**18, 0) + word(0, 20 * 10**6) + "0" * 64 + word(2 * 10**15, 0) + "0" * 64},
+                {"data": "0x" + "0" * 64 + word(0, 30 * 10**6) + word(3 * 10**18, 0) + "0" * 64 + word(0, 3 * 10**4) + "0" * 64}]
+        orig = C._logs
+        C._logs = lambda *a, **k: logs
+        try:
+            vol, fees = C.dlmm_day("0xpool", 18, 6, 1, 2)
+        finally:
+            C._logs = orig
+        self.assertAlmostEqual(vol, 2 * 10 + 30)
+        self.assertAlmostEqual(fees, 0.002 * 10 + 0.03)
+
+
 if __name__ == "__main__":
     unittest.main()

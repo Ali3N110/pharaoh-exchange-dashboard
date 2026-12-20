@@ -1,32 +1,72 @@
 {
- "last_complete_day": "2026-12-18",
+ "last_complete_day": "2026-12-19",
  "summary": {
-  "pass": 58,
+  "pass": 64,
   "warn": 2,
   "fail": 0
  },
  "checks": [
   {
+   "id": "dlmm_logs_complete",
+   "name": "DLMM: raw Swap logs decoded for every day since the DLMM launch",
+   "status": "pass",
+   "detail": "missing=[]"
+  },
+  {
+   "id": "dlmm_vol_0x16888e",
+   "name": "DLMM USDt/USDC daily volume: raw Swap logs decoded vs Pharaoh indexer, last 30 days",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 1.0,
+   "max_diff_pct": 0.0804,
+   "worst_day": {
+    "date": "2026-11-22",
+    "a": 152130.36231200007,
+    "b": 152252.80364799997
+   },
+   "mean_abs_diff_pct": 0.046,
+   "first_over": []
+  },
+  {
+   "id": "dlmm_vol_0x8ac570",
+   "name": "DLMM WAVAX/USDC daily volume: raw Swap logs decoded vs Pharaoh indexer, last 30 days",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 1.0,
+   "max_diff_pct": 0.0239,
+   "worst_day": {
+    "date": "2026-12-11",
+    "a": 5280087.135863968,
+    "b": 5278823.487911613
+   },
+   "mean_abs_diff_pct": 0.0015,
+   "first_over": []
+  },
+  {
    "id": "volume_v3_indexer_gaps",
-   "name": "volume_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "volume_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "fees_v3_indexer_gaps",
-   "name": "fees_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "fees_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "voter_fees_v3_indexer_gaps",
-   "name": "voter_fees_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "voter_fees_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "volume_v3_defillama_gaps",
-   "name": "volume_v3_defillama: no missing days from its first day (2025-10-09) to 2026-12-18",
+   "name": "volume_v3_defillama: no missing days from its first day (2025-10-09) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
@@ -37,26 +77,32 @@
    "detail": "missing=[]"
   },
   {
+   "id": "tvl_v3_filled",
+   "name": "tvl_v3: days before DefiLlama's first TVL point filled from the indexer",
+   "status": "pass",
+   "detail": "3 days, 2025-10-09 to 2025-10-11"
+  },
+  {
    "id": "volume_dlmm_indexer_gaps",
-   "name": "volume_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-18",
+   "name": "volume_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "fees_dlmm_indexer_gaps",
-   "name": "fees_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-18",
+   "name": "fees_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "voter_fees_dlmm_indexer_gaps",
-   "name": "voter_fees_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-18",
+   "name": "voter_fees_dlmm_indexer: no missing days from its first day (2026-05-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "volume_dlmm_defillama_gaps",
-   "name": "volume_dlmm_defillama: no missing days from its first day (2026-05-13) to 2026-12-18",
+   "name": "volume_dlmm_defillama: no missing days from its first day (2026-05-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
@@ -67,26 +113,32 @@
    "detail": "missing=[]"
   },
   {
+   "id": "tvl_dlmm_filled",
+   "name": "tvl_dlmm: days before DefiLlama's first TVL point filled from the indexer",
+   "status": "pass",
+   "detail": "33 days, 2026-05-13 to 2026-06-14"
+  },
+  {
    "id": "volume_v3_legacy_indexer_gaps",
-   "name": "volume_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "volume_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "fees_v3_legacy_indexer_gaps",
-   "name": "fees_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "fees_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "voter_fees_v3_legacy_indexer_gaps",
-   "name": "voter_fees_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-18",
+   "name": "voter_fees_v3_legacy_indexer: no missing days from its first day (2025-10-08) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "volume_v3_legacy_defillama_gaps",
-   "name": "volume_v3_legacy_defillama: no missing days from its first day (2025-10-09) to 2026-12-18",
+   "name": "volume_v3_legacy_defillama: no missing days from its first day (2025-10-09) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
@@ -97,20 +149,26 @@
    "detail": "missing=[]"
   },
   {
+   "id": "tvl_v3_legacy_filled",
+   "name": "tvl_v3_legacy: days before DefiLlama's first TVL point filled from the indexer",
+   "status": "pass",
+   "detail": "3 days, 2025-10-09 to 2025-10-11"
+  },
+  {
    "id": "volume_cl_old_defillama_gaps",
-   "name": "volume_cl_old_defillama: no missing days from its first day (2023-12-12) to 2026-12-18",
+   "name": "volume_cl_old_defillama: no missing days from its first day (2023-12-12) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "fees_cl_old_defillama_gaps",
-   "name": "fees_cl_old_defillama: no missing days from its first day (2023-12-13) to 2026-12-18",
+   "name": "fees_cl_old_defillama: no missing days from its first day (2023-12-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "voter_fees_cl_old_defillama_gaps",
-   "name": "voter_fees_cl_old_defillama: no missing days from its first day (2023-12-13) to 2026-12-18",
+   "name": "voter_fees_cl_old_defillama: no missing days from its first day (2023-12-13) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
@@ -122,19 +180,19 @@
   },
   {
    "id": "volume_legacy_old_defillama_gaps",
-   "name": "volume_legacy_old_defillama: no missing days from its first day (2024-03-14) to 2026-12-18",
+   "name": "volume_legacy_old_defillama: no missing days from its first day (2024-03-14) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "fees_legacy_old_defillama_gaps",
-   "name": "fees_legacy_old_defillama: no missing days from its first day (2024-03-15) to 2026-12-18",
+   "name": "fees_legacy_old_defillama: no missing days from its first day (2024-03-15) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
   {
    "id": "voter_fees_legacy_old_defillama_gaps",
-   "name": "voter_fees_legacy_old_defillama: no missing days from its first day (2024-03-15) to 2026-12-18",
+   "name": "voter_fees_legacy_old_defillama: no missing days from its first day (2024-03-15) to 2026-12-19",
    "status": "pass",
    "detail": "missing=[] (0)"
   },
@@ -213,7 +271,7 @@
    "id": "vol_v3_legacy_llama_daily",
    "name": "Daily volume v3_legacy: DefiLlama vs Pharaoh indexer (last 30 days; DefiLlama reads the indexer in hourly windows, logged only)",
    "status": "warn",
-   "days": 23,
+   "days": 24,
    "missing_days": 0,
    "days_over_tolerance": 2,
    "tolerance_pct": 15.0,
@@ -223,7 +281,7 @@
     "a": 21002.0,
     "b": 7705.9799278514865
    },
-   "mean_abs_diff_pct": 4.1917,
+   "mean_abs_diff_pct": 4.0177,
    "first_over": [
     {
      "date": "2026-11-27",
@@ -267,81 +325,81 @@
    "id": "vol_v3_llama_30d",
    "name": "30-day volume v3: Pharaoh indexer vs DefiLlama",
    "status": "pass",
-   "a": 740835329.011538,
-   "b": 739555448.0,
-   "diff_pct": 0.1728,
+   "a": 737474664.4627991,
+   "b": 736194779.0,
+   "diff_pct": 0.1735,
    "tolerance_pct": 5.0
   },
   {
    "id": "tvl_v3_indexer",
-   "name": "TVL v3 on 2026-12-18: DefiLlama (on-chain balances) vs Pharaoh indexer",
+   "name": "TVL v3 on 2026-12-19: DefiLlama (on-chain balances) vs Pharaoh indexer",
    "status": "pass",
-   "a": 25206312.0,
-   "b": 23790671.743564285,
-   "diff_pct": 5.6162,
+   "a": 25250657.0,
+   "b": 24063534.977311216,
+   "diff_pct": 4.7014,
    "tolerance_pct": 10.0
   },
   {
    "id": "vol_dlmm_llama_30d",
    "name": "30-day volume dlmm: Pharaoh indexer vs DefiLlama",
    "status": "pass",
-   "a": 329319642.2824111,
-   "b": 324341669.0,
-   "diff_pct": 1.5116,
+   "a": 324284330.78107375,
+   "b": 319306358.0,
+   "diff_pct": 1.5351,
    "tolerance_pct": 5.0
   },
   {
    "id": "tvl_dlmm_indexer",
-   "name": "TVL dlmm on 2026-12-18: DefiLlama (on-chain balances) vs Pharaoh indexer",
+   "name": "TVL dlmm on 2026-12-19: DefiLlama (on-chain balances) vs Pharaoh indexer",
    "status": "pass",
-   "a": 6120530.0,
-   "b": 5856768.037705754,
-   "diff_pct": 4.3095,
+   "a": 6114708.0,
+   "b": 5872042.817956947,
+   "diff_pct": 3.9685,
    "tolerance_pct": 10.0
-  },
-  {
-   "id": "pool_vol_0xff0855",
-   "name": "7-day volume of WETH.e/WAVAX (V3 CL): GeckoTerminal candles vs Pharaoh indexer",
-   "status": "pass",
-   "a": 51739711.52923846,
-   "b": 51747360.376013234,
-   "diff_pct": 0.0148,
-   "tolerance_pct": 5.0
   },
   {
    "id": "pool_vol_0xf01449",
    "name": "7-day volume of WAVAX/USDC (V3 CL): GeckoTerminal candles vs Pharaoh indexer",
    "status": "pass",
-   "a": 51736866.86189362,
-   "b": 51745752.467767365,
-   "diff_pct": 0.0172,
+   "a": 55320875.59238223,
+   "b": 55333097.37085211,
+   "diff_pct": 0.0221,
+   "tolerance_pct": 5.0
+  },
+  {
+   "id": "pool_vol_0xff0855",
+   "name": "7-day volume of WETH.e/WAVAX (V3 CL): GeckoTerminal candles vs Pharaoh indexer",
+   "status": "pass",
+   "a": 52567375.32063635,
+   "b": 52577187.22597346,
+   "diff_pct": 0.0187,
    "tolerance_pct": 5.0
   },
   {
    "id": "pool_vol_0x5ca009",
    "name": "7-day volume of BTC.b/WAVAX (V3 CL): GeckoTerminal candles vs Pharaoh indexer",
    "status": "pass",
-   "a": 45137474.55399803,
-   "b": 45140431.25630817,
-   "diff_pct": 0.0066,
+   "a": 43657812.01305533,
+   "b": 43660897.21861154,
+   "diff_pct": 0.0071,
    "tolerance_pct": 5.0
   },
   {
    "id": "pool_vol_0x8ac570",
    "name": "7-day volume of WAVAX/USDC (DLMM): GeckoTerminal candles vs Pharaoh indexer",
    "status": "pass",
-   "a": 40155709.971441284,
-   "b": 40149714.38906936,
-   "diff_pct": 0.0149,
+   "a": 39968844.4880289,
+   "b": 39963337.943925634,
+   "diff_pct": 0.0138,
    "tolerance_pct": 5.0
   },
   {
    "id": "pool_vol_0x16888e",
    "name": "7-day volume of USDt/USDC (DLMM): GeckoTerminal candles vs Pharaoh indexer",
    "status": "pass",
-   "a": 27599314.479138497,
-   "b": 27410532.491027,
-   "diff_pct": 0.684,
+   "a": 27933571.708549757,
+   "b": 27740725.4771855,
+   "diff_pct": 0.6904,
    "tolerance_pct": 5.0
   },
   {
@@ -354,8 +412,8 @@
    "id": "traders_cum",
    "name": "Cumulative traders equals the number of distinct addresses in the first-seen file",
    "status": "pass",
-   "a": 210523.0,
-   "b": 210523,
+   "a": 210576.0,
+   "b": 210576,
    "diff_pct": 0.0,
    "tolerance_pct": 0.0
   },
@@ -385,10 +443,10 @@
   },
   {
    "id": "swaps_rpc",
-   "name": "Swaps in WAVAX/USDC on 2026-12-18: raw Swap logs (Routescan) vs Pharaoh indexer",
+   "name": "Swaps in WAVAX/USDC on 2026-12-19: raw Swap logs (Routescan) vs Pharaoh indexer",
    "status": "pass",
-   "a": 6711,
-   "b": 6711,
+   "a": 5090,
+   "b": 5090,
    "diff_pct": 0.0,
    "tolerance_pct": 0.0
   },
@@ -471,9 +529,9 @@
    "tolerance_pct": 0.5,
    "max_diff_pct": 0.0,
    "worst_day": {
-    "date": "2026-11-19",
-    "a": 1019718552.214605,
-    "b": 1019718552.214605
+    "date": "2026-11-20",
+    "a": 1019734864.6740887,
+    "b": 1019734864.6740887
    },
    "mean_abs_diff_pct": 0.0,
    "first_over": []
@@ -509,7 +567,7 @@
     "a": 0.0614213432933807,
     "b": 0.05966879977755509
    },
-   "mean_abs_diff_pct": 0.9412,
+   "mean_abs_diff_pct": 0.9511,
    "first_over": []
   },
   {

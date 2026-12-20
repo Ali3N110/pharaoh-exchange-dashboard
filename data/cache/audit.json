@@ -1,0 +1,595 @@
+{
+ "as_of": "2026-12-19",
+ "rows": [
+  [
+   "volume",
+   "daily total vs DefiLlama (5 adapters), last 90 days",
+   "18.756%",
+   "0.305%",
+   90,
+   10.0,
+   "note",
+   "worst 2026-11-27: 3.665e+07 vs 2.977e+07; days over: 1"
+  ],
+  [
+   "volume",
+   "daily total vs DefiLlama, all days since V3 launch",
+   "18.756%",
+   "0.081%",
+   437,
+   25.0,
+   "ok",
+   "worst 2026-11-27: 3.665e+07 vs 2.977e+07; days over: 0; DefiLlama reads the same indexer in hourly windows"
+  ],
+  [
+   "volume",
+   "vol_cl_old vs DefiLlama pharaoh-cl (published from it), all days",
+   "0.000%",
+   "0.000%",
+   1082,
+   0.01,
+   "ok",
+   "worst 2026-12-19: 1,905 vs 1,905; days over: 0"
+  ],
+  [
+   "volume",
+   "vol_legacy_old vs DefiLlama pharaoh-legacy (published from it), all days",
+   "0.000%",
+   "0.000%",
+   1011,
+   0.01,
+   "ok",
+   "worst 2026-12-19: 81.12 vs 81.12; days over: 0"
+  ],
+  [
+   "volume",
+   "WETH.e/WAVAX (V3 CL) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "1.334%",
+   "0.100%",
+   90,
+   5.0,
+   "ok",
+   "worst 2026-12-04: 1.3e+07 vs 1.317e+07; days over: 0"
+  ],
+  [
+   "volume",
+   "BTC.b/WAVAX (V3 CL) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "1.939%",
+   "0.107%",
+   90,
+   5.0,
+   "ok",
+   "worst 2026-09-24: 1.029e+07 vs 1.05e+07; days over: 0"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (V3 CL) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "3.821%",
+   "0.138%",
+   90,
+   5.0,
+   "ok",
+   "worst 2026-10-30: 3.447e+07 vs 3.584e+07; days over: 0"
+  ],
+  [
+   "volume",
+   "sAVAX/WAVAX (V3 CL) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "n/a",
+   "n/a",
+   0,
+   5.0,
+   "CHECK",
+   "no overlapping days"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (DLMM) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "1.891%",
+   "0.125%",
+   90,
+   5.0,
+   "ok",
+   "worst 2026-10-18: 2.048e+07 vs 2.01e+07; days over: 0; DLMM outliers settled by raw logs below"
+  ],
+  [
+   "volume",
+   "USDt/USDC (DLMM) daily: indexer vs GeckoTerminal candles, last 90 days",
+   "9.476%",
+   "0.688%",
+   88,
+   5.0,
+   "note",
+   "worst 2026-10-18: 2.327e+06 vs 2.107e+06; days over: 3; DLMM outliers settled by raw logs below"
+  ],
+  [
+   "volume",
+   "USDt/USDC (DLMM) volume on 2026-12-19: raw Swap logs decoded vs indexer",
+   "0.033%",
+   "0.033%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-19: 8.599e+05 vs 8.602e+05; days over: 0"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (DLMM) volume on 2026-12-19: raw Swap logs decoded vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-19: 4.399e+06 vs 4.399e+06; days over: 0"
+  ],
+  [
+   "fees",
+   "DLMM fees on 2026-12-19: published vs small pools (indexer) + big pools decoded here from raw logs",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-19: 2,148 vs 2,148; days over: 0"
+  ],
+  [
+   "volume",
+   "USDt/USDC (DLMM) volume on 2026-12-05: raw Swap logs decoded vs indexer",
+   "0.056%",
+   "0.056%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-05: 8.035e+06 vs 8.04e+06; days over: 0"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (DLMM) volume on 2026-12-05: raw Swap logs decoded vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-05: 1.339e+07 vs 1.339e+07; days over: 0"
+  ],
+  [
+   "fees",
+   "DLMM fees on 2026-12-05: published vs small pools (indexer) + big pools decoded here from raw logs",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-12-05: 1.35e+04 vs 1.35e+04; days over: 0"
+  ],
+  [
+   "volume",
+   "USDt/USDC (DLMM) volume on 2026-11-27: raw Swap logs decoded vs indexer",
+   "0.055%",
+   "0.055%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-11-27: 6.739e+06 vs 6.742e+06; days over: 0"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (DLMM) volume on 2026-11-27: raw Swap logs decoded vs indexer",
+   "0.001%",
+   "0.001%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-11-27: 5.257e+06 vs 5.257e+06; days over: 0"
+  ],
+  [
+   "fees",
+   "DLMM fees on 2026-11-27: published vs small pools (indexer) + big pools decoded here from raw logs",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-11-27: 3,651 vs 3,651; days over: 0"
+  ],
+  [
+   "volume",
+   "USDt/USDC (DLMM) volume on 2026-10-18: raw Swap logs decoded vs indexer",
+   "0.055%",
+   "0.055%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-10-18: 2.326e+06 vs 2.327e+06; days over: 0"
+  ],
+  [
+   "volume",
+   "WAVAX/USDC (DLMM) volume on 2026-10-18: raw Swap logs decoded vs indexer",
+   "0.001%",
+   "0.001%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-10-18: 2.048e+07 vs 2.048e+07; days over: 0"
+  ],
+  [
+   "fees",
+   "DLMM fees on 2026-10-18: published vs small pools (indexer) + big pools decoded here from raw logs",
+   "0.000%",
+   "0.000%",
+   1,
+   0.5,
+   "ok",
+   "worst 2026-10-18: 1.466e+04 vs 1.466e+04; days over: 0"
+  ],
+  [
+   "volume_cum",
+   "equals the running sum of daily volume",
+   "0%",
+   "",
+   1104,
+   0,
+   "ok",
+   ""
+  ],
+  [
+   "fees_cum",
+   "equals the running sum of daily fees",
+   "0%",
+   "",
+   1104,
+   0,
+   "ok",
+   ""
+  ],
+  [
+   "share",
+   "share recomputed from a fresh DefiLlama download, last 90 days",
+   "0.000%",
+   "0.000%",
+   90,
+   2.0,
+   "ok",
+   "worst 2026-12-03: 62.61 vs 62.61; days over: 0; single provider: no keyless second source for all-Avalanche DEX volume"
+  ],
+  [
+   "turnover",
+   "recomputed from volume, TVL and fees columns, all days",
+   "0.000%",
+   "0.000%",
+   1102,
+   0.001,
+   "ok",
+   "worst 2024-08-17: 0.1846 vs 0.1846; days over: 0"
+  ],
+  [
+   "fee_bps",
+   "recomputed from volume, TVL and fees columns, all days",
+   "0.000%",
+   "0.000%",
+   1104,
+   0.001,
+   "ok",
+   "worst 2025-10-01: 3.883 vs 3.883; days over: 0"
+  ],
+  [
+   "holders_share",
+   "recomputed from volume, TVL and fees columns, all days",
+   "0.000%",
+   "0.000%",
+   1103,
+   0.001,
+   "ok",
+   "worst 2025-11-19: 80.2 vs 80.2; days over: 0"
+  ],
+  [
+   "tvl",
+   "tvl_v3: DefiLlama vs indexer, last 90 days",
+   "26.406%",
+   "6.942%",
+   90,
+   15.0,
+   "note",
+   "worst 2026-09-24: 2.366e+07 vs 1.741e+07; days over: 9; the two price some tokens differently"
+  ],
+  [
+   "tvl",
+   "tvl_dlmm: DefiLlama vs indexer, last 90 days",
+   "5.710%",
+   "2.248%",
+   90,
+   15.0,
+   "ok",
+   "worst 2026-11-20: 4.648e+06 vs 4.382e+06; days over: 0; the two price some tokens differently"
+  ],
+  [
+   "tvl",
+   "tvl_v3_legacy: DefiLlama vs indexer, last 90 days",
+   "4.006%",
+   "1.349%",
+   90,
+   15.0,
+   "ok",
+   "worst 2026-11-12: 1.337e+06 vs 1.393e+06; days over: 0; the two price some tokens differently"
+  ],
+  [
+   "fees",
+   "fees_v3: indexer vs DefiLlama dailyFees, last 90 days",
+   "23.893%",
+   "0.574%",
+   90,
+   15.0,
+   "note",
+   "worst 2026-11-29: 1.103e+04 vs 8,394; days over: 1"
+  ],
+  [
+   "fees",
+   "fees_dlmm: indexer vs DefiLlama dailyFees, last 90 days",
+   "27.818%",
+   "5.028%",
+   90,
+   15.0,
+   "note",
+   "worst 2026-12-05: 1.35e+04 vs 1.87e+04; days over: 7"
+  ],
+  [
+   "fees",
+   "daily total fees vs DefiLlama (5 adapters), last 90 days",
+   "20.519%",
+   "2.319%",
+   90,
+   15.0,
+   "note",
+   "worst 2026-11-29: 1.345e+04 vs 1.069e+04; days over: 1"
+  ],
+  [
+   "fees",
+   "to xPHAR voters vs DefiLlama dailyHoldersRevenue, last 90 days",
+   "22.039%",
+   "2.352%",
+   90,
+   15.0,
+   "note",
+   "worst 2026-11-29: 1.26e+04 vs 9,823; days over: 1"
+  ],
+  [
+   "swaps_by",
+   "V3 CL swaps on 4 sample days: published vs fresh indexer count",
+   "0.000%",
+   "0.000%",
+   4,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 1.317e+04 vs 1.317e+04; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "V3 Legacy swaps on 4 sample days",
+   "0.000%",
+   "0.000%",
+   4,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 340 vs 340; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "DLMM swaps on 4 sample days",
+   "0.000%",
+   "0.000%",
+   4,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 3,854 vs 3,854; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "total = CL + Legacy + DLMM, all days",
+   "0.000%",
+   "0.000%",
+   438,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 1.737e+04 vs 1.737e+04; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "WETH.e/WAVAX swaps on 2026-12-19: raw Swap logs (Routescan) vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 3,383 vs 3,383; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "BTC.b/WAVAX swaps on 2026-12-19: raw Swap logs (Routescan) vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 3,417 vs 3,417; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "WETH.e/WAVAX swaps on 2026-11-04: raw Swap logs (Routescan) vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-11-04: 4,673 vs 4,673; days over: 0"
+  ],
+  [
+   "swaps_by",
+   "BTC.b/WAVAX swaps on 2026-11-04: raw Swap logs (Routescan) vs indexer",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-11-04: 5,726 vs 5,726; days over: 0"
+  ],
+  [
+   "traders",
+   "distinct V3 traders on 2026-12-19: every swap row recounted",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-12-19: 550 vs 550; days over: 0"
+  ],
+  [
+   "traders",
+   "distinct V3 traders on 2026-11-04: every swap row recounted",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-11-04: 719 vs 719; days over: 0"
+  ],
+  [
+   "traders",
+   "distinct V3 traders on 2026-03-15: every swap row recounted",
+   "0.000%",
+   "0.000%",
+   1,
+   0.0,
+   "ok",
+   "worst 2026-03-15: 1,095 vs 1,095; days over: 0"
+  ],
+  [
+   "cum_traders",
+   "equals the running sum of new traders",
+   "0",
+   "",
+   438,
+   0,
+   "ok",
+   ""
+  ],
+  [
+   "cum_traders",
+   "last value equals the first-seen list size",
+   "0.000%",
+   "",
+   1,
+   0,
+   "ok",
+   "210,576.0 vs 210,576"
+  ],
+  [
+   "avg_trade",
+   "recomputed: indexed volume / swaps, all days",
+   "0.000%",
+   "0.000%",
+   438,
+   0.001,
+   "ok",
+   "worst 2025-10-08: 110.4 vs 110.4; days over: 0"
+  ],
+  [
+   "avg_trade",
+   "indexed volume vs published daily volume (V3+Legacy+DLMM), last 90 days",
+   "0.000%",
+   "0.000%",
+   90,
+   1.0,
+   "ok",
+   "worst 2026-12-11: 2.414e+07 vs 2.414e+07; days over: 0"
+  ],
+  [
+   "price",
+   "PHAR price vs CoinGecko daily, last 365 days",
+   "3.643%",
+   "1.038%",
+   365,
+   8.0,
+   "ok",
+   "worst 2026-02-22: 0.01604 vs 0.01545; days over: 0"
+  ],
+  [
+   "fdv",
+   "recomputed: price x PHAR supply, all days",
+   "0.004%",
+   "0.001%",
+   438,
+   0.01,
+   "ok",
+   "worst 2026-02-05: 6.572e+06 vs 6.572e+06; days over: 0; published values are rounded"
+  ],
+  [
+   "supply",
+   "phar_supply on 5 sample days: RPC read again at the last block of the day",
+   "0.000%",
+   "0.000%",
+   5,
+   0.01,
+   "ok",
+   "worst 2025-10-20: 4.14e+08 vs 4.14e+08; days over: 0"
+  ],
+  [
+   "xphar",
+   "xphar_supply on 5 sample days: RPC read again at the last block of the day",
+   "0.000%",
+   "0.000%",
+   5,
+   0.01,
+   "ok",
+   "worst 2025-10-20: 6.882e+08 vs 6.882e+08; days over: 0"
+  ],
+  [
+   "p33_ratio",
+   "p33_ratio on 5 sample days: RPC read again at the last block of the day",
+   "0.000%",
+   "0.000%",
+   5,
+   0.01,
+   "ok",
+   "worst 2026-12-19: 1.678 vs 1.678; days over: 0"
+  ],
+  [
+   "p33_share",
+   "p33_share_pct on 5 sample days: RPC read again at the last block of the day",
+   "0.000%",
+   "0.000%",
+   5,
+   0.01,
+   "ok",
+   "worst 2026-07-22: 16.21 vs 16.21; days over: 0"
+  ],
+  [
+   "convert",
+   "xphar_burned_cum on 5 sample days: RPC read again at the last block of the day",
+   "0.000%",
+   "0.000%",
+   5,
+   0.01,
+   "ok",
+   "worst 2025-10-20: 3.441e+08 vs 3.441e+08; days over: 0"
+  ],
+  [
+   "burned",
+   "running sum of daily burns equals the published all-time burn",
+   "0.0000%",
+   "",
+   438,
+   0.001,
+   "ok",
+   "515,103,217.00 vs 515,103,217.00"
+  ],
+  [
+   "convert",
+   "daily convert burn (RPC) vs 50% of PHAR converted (indexer), all days",
+   "0.000%",
+   "0.000%",
+   435,
+   0.5,
+   "ok",
+   "worst 2026-02-01: 22.83 vs 22.83; days over: 0"
+  ]
+ ]
+}

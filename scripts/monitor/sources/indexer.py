@@ -224,6 +224,19 @@ def pool_window(pools, first_day, last_day):
     return out
 
 
+def dlmm_pool_days(pool):
+    """{day: {"volume", "fees"}} for one DLMM pool, whole history."""
+    out, off = {}, 0
+    while True:
+        r = gql('query($o:Int!){ items: DLMMPoolDayData(where:{pool:{_eq:"%d:%s"}}, order_by:{startOfDay:asc}, limit:%d, offset:$o)'
+                "{ startOfDay volumeUSD feesUSD } }" % (CHAIN, pool.lower(), PAGE), {"o": off})["items"]
+        for x in r:
+            out[utc_day(int(x["startOfDay"]))] = {"volume": float(x["volumeUSD"]), "fees": float(x["feesUSD"])}
+        if len(r) < PAGE:
+            return out
+        off += PAGE
+
+
 def pool_day_volume(pool, family, d):
     ent = {"V3 CL": "ClPoolDayData", "V3 Legacy": "LegacyPoolDayData", "DLMM": "DLMMPoolDayData"}[family]
     r = gql('{ items: %s(where:{pool:{_eq:"%d:%s"}, startOfDay:{_eq:%d}}){ volumeUSD } }' % (ent, CHAIN, pool.lower(), day_start_ts(d)))["items"]

@@ -73,6 +73,30 @@ def build(now=None):
         vol[k] = {d: r["volume"] for d, r in src.items()}
         fees[k] = {d: r["fees"] for d, r in src.items()}
         hrev[k] = {d: r["voter_fees"] for d, r in src.items()}
+
+    # DLMM fees: the indexer's fee for the WAVAX/USDC pool was up to 16% too high on some days (2026-10-15,
+    # 2026-10-18, 2026-09-24) while its volume matched the chain exactly. The two big DLMM pools are therefore
+    # decoded from raw Swap logs; the indexer's own figure for those pools is swapped out of the daily total.
+    # Voter fees for DLMM are scaled by the same factor (the voter share of a pool's fees is fixed).
+    states = C.update_states(os.path.join(CACHE, "token_state.json"), V3_START, today, log=log)
+    dl = C.update_dlmm(os.path.join(CACHE, "dlmm_days.json"), states, "2026-05-13", lcd, log=log)
+    ixp = {p: I.dlmm_pool_days(p) for p, _, _, _ in C.DLMM_POOLS}
+    dl_missing = [d for d in fees["dlmm"] if d >= "2026-05-13" and d not in dl]
+    rep.require("dlmm_logs_complete", "DLMM: raw Swap logs decoded for every day since the DLMM launch", not dl_missing, f"missing={dl_missing[:5]}")
+    for d in list(fees["dlmm"]):
+        if d not in dl:
+            continue
+        ix_f = sum((ixp[p].get(d) or {}).get("fees", 0.0) for p, _, _, _ in C.DLMM_POOLS)
+        chain_f = sum(dl[d][p][1] for p, _, _, _ in C.DLMM_POOLS)
+        new = fees["dlmm"][d] - ix_f + chain_f
+        if fees["dlmm"][d] and hrev["dlmm"].get(d) is not None:
+            hrev["dlmm"][d] = hrev["dlmm"][d] * new / fees["dlmm"][d]
+        fees["dlmm"][d] = new
+    l30 = [d for d in last30 if d in dl]
+    for p, name, _, _ in C.DLMM_POOLS:
+        rep.compare_series(f"dlmm_vol_{p[:8]}", f"DLMM {name} daily volume: raw Swap logs decoded vs Pharaoh indexer, last 30 days",
+                           {d: dl[d][p][0] for d in l30}, {d: (ixp[p].get(d) or {}).get("volume") for d in l30},
+                           [d for d in l30 if dl[d][p][0] > 1e5], tol_pct=1.0)
     start = min(min(v) for v in vol.values())
     days = S.day_range(start, lcd)
     for key, _, _ in L.VERSIONS:
@@ -87,6 +111,13 @@ def build(now=None):
         tgap = [d for d in S.day_range(min(t), lcd) if d not in t]
         rep.require(f"tvl_{key}_gaps", f"tvl_{key}: no missing days from {min(t)}", not tgap, f"missing={tgap[:5]}")
         tvl[key] = {d: (t.get(d) if d >= min(t) else (0.0 if d < first_day[key] else None)) for d in days}
+        if key in CURRENT:
+            # DefiLlama's TVL can start weeks after launch (DLMM: 2026-06-15 vs launch 2026-05-13); the indexer fills those days
+            fill = [d for d in days if tvl[key][d] is None and (ix[key].get(d) or {}).get("tvl") is not None]
+            for d in fill:
+                tvl[key][d] = ix[key][d]["tvl"]
+            rep.require(f"tvl_{key}_filled", f"tvl_{key}: days before DefiLlama's first TVL point filled from the indexer",
+                        True, f"{len(fill)} days" + (f", {fill[0]} to {fill[-1]}" if fill else ""))
 
     def total(m):
         return {d: (None if any(m[k][d] is None for k in m) else sum(m[k][d] for k in m)) for d in days}

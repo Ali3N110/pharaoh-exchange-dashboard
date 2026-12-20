@@ -48,7 +48,7 @@
   const M = (def, src, notes) => ({ def, src, notes });
   const SRC = {
     llama: 'DefiLlama, api.llama.fi (Pharaoh V3, V3 Legacy, DLMM, CL and Legacy adapters)',
-    dex: "V3, V3 Legacy and DLMM: Pharaoh's public indexer (gateway.kingdom.dev). CL (2023) and Legacy (2024): DefiLlama (api.llama.fi)",
+    dex: "V3, V3 Legacy and DLMM: Pharaoh's public indexer (gateway.kingdom.dev), with fees of the two big DLMM pools decoded from raw Swap logs (Routescan). CL (2023) and Legacy (2024): DefiLlama (api.llama.fi)",
     llamaAvax: 'DefiLlama, api.llama.fi/overview/dexs/Avalanche',
     ix: "Pharaoh's public indexer, gateway.kingdom.dev/avalanche/subgraph/v1/graphql",
     rpc: 'Avalanche C-Chain public RPC (archive), api.avax.network/ext/bc/C/rpc',
@@ -58,7 +58,8 @@
   };
   const V = [['vol_v3', 'V3 (CL)'], ['vol_dlmm', 'DLMM'], ['vol_v3_legacy', 'V3 Legacy'], ['vol_cl_old', 'CL (2023)'], ['vol_legacy_old', 'Legacy (2024)']];
   const SPECS = {
-    volume_by: { file: 'dex', title: 'Trading volume by deployment', unit: 'usd', type: 'stack', wide: true,
+    volume_by: { file: 'dex', title: 'Trading volume', unit: 'usd', type: 'stack', wide: true, split: 'By deployment',
+      total: { k: 'volume', label: 'Total volume', agg: 'sum' },
       series: [{ k: 'vol_v3', label: 'V3 (CL)', agg: 'sum' }, { k: 'vol_dlmm', label: 'DLMM', agg: 'sum' }, { k: 'vol_v3_legacy', label: 'V3 Legacy', agg: 'sum' }, { k: 'vol_cl_old', label: 'CL (2023)', agg: 'sum' }, { k: 'vol_legacy_old', label: 'Legacy (2024)', agg: 'sum' }],
       m: M('Spot swap volume in USD per UTC day for each Pharaoh deployment on Avalanche. V3 (concentrated liquidity) and V3 Legacy (classic pools) launched 2025-10-08, DLMM (liquidity book) 2026-05-13. CL (2023) and Legacy (2024) are the earlier deployments.', SRC.dex,
         'Each swap counted once. Checked every run against GeckoTerminal candles for the three busiest V3 and two busiest DLMM pools over 7 days (tolerance 5%), and against DefiLlama over 30 days (5%). The indexer is used instead of DefiLlama for current deployments because DefiLlama has had single days far off (DLMM on 2026-11-27: 8.5M vs 13.1M; GeckoTerminal agreed with the indexer). Small test volume before the 2025-10-08 launch is not counted.') },
@@ -69,14 +70,15 @@
     turnover: { file: 'dex', title: 'Volume to TVL', unit: 'x', series: [{ k: 'turnover', label: 'Daily volume / TVL', agg: 'mean', wk: A => ratio(A('volume', 'sum'), A('tvl', 'mean'), 1 / 7) }],
       m: M('Daily volume divided by TVL at the end of the day: how many times the liquidity traded over in a day.', 'Volume: ' + SRC.dex + '. TVL: ' + SRC.llama, 'High values mean liquidity is used intensively (concentrated liquidity and stablecoin pools trade over many times a day). Weekly view is the weekly average daily volume divided by the weekly average TVL.') },
 
-    tvl_by: { file: 'dex', title: 'Total value locked by deployment', unit: 'usd', type: 'stack', wide: true,
+    tvl_by: { file: 'dex', title: 'Total value locked', unit: 'usd', type: 'stack', wide: true, split: 'By deployment',
+      total: { k: 'tvl', label: 'Total TVL', agg: 'last' },
       series: [{ k: 'tvl_v3', label: 'V3 (CL)', agg: 'last' }, { k: 'tvl_dlmm', label: 'DLMM', agg: 'last' }, { k: 'tvl_v3_legacy', label: 'V3 Legacy', agg: 'last' }, { k: 'tvl_cl_old', label: 'CL (2023)', agg: 'last' }, { k: 'tvl_legacy_old', label: 'Legacy (2024)', agg: 'last' }],
       m: M('USD value of tokens held in Pharaoh pools at the end of each UTC day, as DefiLlama counts it from on-chain balances.', SRC.llama,
-        'Moves with token prices as well as deposits. The latest V3 and DLMM values are checked against the Pharaoh indexer (tolerance 10%: the two price tokens differently). The Dune version showed only the earlier deployments.') },
+        'Moves with token prices as well as deposits. DefiLlama starts DLMM TVL on 2026-06-15; the month from the DLMM launch (2026-05-13) uses the Pharaoh indexer instead. The latest V3 and DLMM values are checked against the Pharaoh indexer (tolerance 10%: the two price tokens differently). The Dune version showed only the earlier deployments.') },
 
     fees: { file: 'dex', title: 'Swap fees and the share paid to xPHAR voters', unit: 'usd', series: [{ k: 'fees', label: 'Swap fees', agg: 'sum' }, { k: 'holders_revenue', label: 'To xPHAR voters', agg: 'sum' }],
       m: M('Swap fees paid by traders per day, all deployments. "To xPHAR voters" is the part of the fees paid to xPHAR holders who voted for the pools (vote incentives not included).', SRC.dex,
-        'On Pharaoh almost all swap fees go to voters rather than to liquidity providers, who are paid in emissions instead. A small part goes to the treasury. Over 30 days the indexer matched DefiLlama within 0.4% for V3 fees and 4% for DLMM.') },
+        'On Pharaoh almost all swap fees go to voters rather than to liquidity providers, who are paid in emissions instead. A small part goes to the treasury. DLMM fees of the two big DLMM pools (about 99% of DLMM volume) are decoded from their raw Swap logs, each swap priced at its own execution price: the indexer overstated them by up to 16% on some days (2026-10-15, 2026-10-18), while its DLMM volume matches the logs exactly. DLMM voter fees are scaled by the same factor.') },
     fees_cum: { file: 'dex', title: 'Swap fees, all time', unit: 'usd', series: [{ k: 'fees_cum', label: 'Cumulative fees', agg: 'last' }],
       m: M('Running total of daily swap fees across all deployments.', SRC.dex, 'Sum of the daily series; vote incentives are not fees and are not included.') },
     fee_bps: { file: 'dex', title: 'Average fee rate', unit: 'bps', series: [{ k: 'fee_bps', label: 'Fees / volume', agg: 'mean', wk: A => ratio(A('fees', 'sum'), A('volume', 'sum'), 1e4) }],
@@ -84,7 +86,8 @@
     holders_share: { file: 'dex', title: 'Voter share of fees', unit: 'pct', series: [{ k: 'holders_share_pct', label: 'To voters / fees', agg: 'mean', wk: A => ratio(A('holders_revenue', 'sum'), A('fees', 'sum'), 100) }],
       m: M('Fees paid to xPHAR voters divided by swap fees.', SRC.dex, 'The rest goes to the protocol treasury (and, for the 2023 and 2024 deployments, to liquidity providers). Weekly view divides weekly totals.') },
 
-    swaps_by: { file: 'trades', title: 'Trades per day by pool type', unit: 'count', type: 'stack', wide: true,
+    swaps_by: { file: 'trades', title: 'Trades per day', unit: 'count', type: 'stack', wide: true, split: 'By pool type',
+      total: { k: 'swaps', label: 'Total trades', agg: 'sum' },
       series: [{ k: 'swaps_cl', label: 'V3 CL', agg: 'sum' }, { k: 'swaps_dlmm', label: 'DLMM', agg: 'sum' }, { k: 'swaps_legacy', label: 'V3 Legacy', agg: 'sum' }],
       m: M('Swap events in Pharaoh pools per UTC day, since the V3 launch (2025-10-08). One trade routed through three pools counts three swaps.', SRC.ix,
         'Every run, the swaps of the busiest V3 pool on the last day are counted from raw Swap logs (Routescan) and must match the indexer exactly. The earlier 2023/2024 deployments are not indexed and not included.') },
@@ -168,13 +171,21 @@
   }
   window.__weekly = weekly; // exposed for tests
 
-  function frame(spec) {
+  // Charts with a breakdown open on the total; "split" stacks the parts and keeps the total as a line on top.
+  const modes = {};
+  const isSplit = id => !!(SPECS[id] && SPECS[id].total && modes[id] === 'split');
+  function seriesOf(spec, id) {
+    if (!spec.total) return spec.series;
+    return isSplit(id) ? [...spec.series, { ...spec.total, overlay: true }] : [spec.total];
+  }
+
+  function frame(spec, id) {
     const c = cols(spec);
     let dates = c.dates;
     const end = spec.endKey && D[spec.file][spec.endKey];
     if (end) dates = dates.filter(d => d <= end);
     const n = dates.length;
-    const ser = spec.series;
+    const ser = seriesOf(spec, id);
     let x, ys;
     if (S.grain === 'w') {
       const wk = weekly(dates, c[ser[0].k].slice(0, n), 'sum').keys;
@@ -224,26 +235,26 @@
     const rec = charts.get(id); if (!rec) return;
     const { spec, plotEl } = rec;
     if (rec.u) { rec.u.destroy(); rec.u = null; }
-    const f = frame(spec);
+    const f = frame(spec, id);
     plotEl.innerHTML = '';
     if (!f.x.length) { plotEl.innerHTML = '<p class="note">No data in this range.</p>'; return; }
     const xs = f.x.map(tsOf);
-    const stacked = spec.type === 'stack';
+    const stacked = spec.type === 'stack' && (!spec.total || isSplit(id));
     let ys = f.ys;
     if (stacked) {
       const acc = new Array(xs.length).fill(0);
-      ys = f.ys.map(y => y.map((v, i) => (acc[i] += (v || 0))));
+      ys = f.ys.map((y, si) => f.ser[si].overlay ? y : y.map((v, i) => (acc[i] += (v || 0))));
     }
     const raw = f.ys;
     const muted = css('--muted'), grid = css('--grid');
     const bar = uPlot.paths && uPlot.paths.bars ? uPlot.paths.bars({ size: [0.85, 24], gap: 1 }) : null;
     const series = [{ label: 'Date (UTC)', value: (u, v) => v == null ? '' : (S.grain === 'w' ? 'Week of ' : '') + dOf(v) }];
     f.ser.forEach((s, i) => {
-      const color = css(COLORS[i % COLORS.length]);
+      const color = css(s.overlay ? '--s9' : COLORS[i % COLORS.length]);
       const isBar = spec.type === 'bar' && bar;
       series.push({
-        label: s.label, stroke: color, width: isBar ? 0 : 2,
-        fill: isBar ? color : (stacked ? color + '55' : (f.ser.length === 1 ? fade(color) : undefined)),
+        label: s.label, stroke: color, width: isBar ? 0 : (s.overlay ? 1.5 : 2),
+        fill: s.overlay ? undefined : isBar ? color : (stacked ? color + '55' : (f.ser.length === 1 ? fade(color) : undefined)),
         paths: isBar ? bar : undefined, points: { show: false },
         value: (u, v, si, di) => di == null ? '' : fmt(raw[si - 1][di], spec.unit),
       });
@@ -264,7 +275,8 @@
     };
     const data = [xs, ...ys];
     if (stacked) { // draw top layer first so lower layers stay visible
-      const order = ys.map((_, i) => i).reverse();
+      // parts drawn top layer first; the total line (if any) last, on top of everything
+      const order = ys.map((_, i) => i).filter(i => !f.ser[i].overlay).reverse().concat(ys.map((_, i) => i).filter(i => f.ser[i].overlay));
       opts.series = [series[0], ...order.map(i => series[i + 1])];
       const rawRev = order.map(i => raw[i]);
       opts.series.slice(1).forEach(s => { s.value = (u, v, si, di) => di == null ? '' : fmt(rawRev[si - 1][di], spec.unit); });
@@ -275,6 +287,11 @@
     rec.card.querySelector('.plot').setAttribute('aria-label',
       `${spec.title}. ${f.x[0]} to ${f.x[lastI]}. Latest: ` + f.ser.map((s, i) => `${s.label} ${fmt(raw[i][lastI], spec.unit)}`).join(', '));
     rec.card.querySelector('.unit').textContent = unitLabel(spec) + (S.grain === 'w' ? ' · weekly' : ' · daily');
+    // headline number: the total where there is one, else the first series, at the last point shown
+    const hi = Math.max(0, f.ser.findIndex(s => s.overlay || s === spec.total));
+    const hv = raw[hi][lastI];
+    rec.card.querySelector('.latest').innerHTML = hv == null ? '' :
+      `<b>${fmt(hv, spec.unit)}</b><span>${f.ser[hi].label} · ${S.grain === 'w' ? 'week of ' : ''}${f.x[lastI]}</span>`;
   }
 
   function unitLabel(spec) {
@@ -282,7 +299,7 @@
   }
 
   function csv(id) {
-    const { spec } = charts.get(id), f = frame(spec);
+    const { spec } = charts.get(id), f = frame(spec, id);
     const head = ['date_utc', ...f.ser.map(s => s.label.replace(/,/g, ''))];
     const lines = [head.join(',')].concat(f.x.map((d, i) => [d, ...f.ys.map(y => y[i] == null ? '' : y[i])].join(',')));
     const a = document.createElement('a');
@@ -296,12 +313,18 @@
     const el = document.createElement('article');
     el.className = 'card' + (spec.wide ? ' wide' : '');
     el.id = 'c-' + id;
-    el.innerHTML = `<h3>${spec.title}</h3><div class="unit">${unitLabel(spec)}</div>
+    const toggle = spec.total ? `<div class="seg seg-sm" role="radiogroup" aria-label="${spec.title}: view"><button type="button" role="radio" data-m="total" aria-checked="true">Total</button><button type="button" role="radio" data-m="split" aria-checked="false">${spec.split}</button></div>` : '';
+    el.innerHTML = `<div class="card-head"><div><h3>${spec.title}</h3><div class="unit">${unitLabel(spec)}</div></div>${toggle}</div><div class="latest"></div>
       <div class="plot" role="img" aria-label="${spec.title}"><div class="skel"></div></div>
       <div class="tools"><details><summary>Method</summary>
         <p><b>Definition.</b> ${spec.m.def}</p><p><b>Source.</b> ${spec.m.src}</p><p><b>Grain.</b> UTC day; weekly view uses complete ISO weeks.</p><p><b>Notes.</b> ${spec.m.notes}</p></details>
         <button class="csv" type="button">CSV</button></div>`;
     el.querySelector('.csv').addEventListener('click', () => csv(id));
+    el.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+      modes[id] = b.dataset.m;
+      el.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      try { render(id); } catch (e) { fail(id, e); }
+    }));
     charts.set(id, { spec, card: el, plotEl: el.querySelector('.plot') });
     return el;
   }

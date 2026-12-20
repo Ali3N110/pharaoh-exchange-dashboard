@@ -180,6 +180,58 @@ def phar_burns(from_block, to_block):
     return {d: token_amount(v, 18) for d, v in tot.items()}, {d: token_amount(v, 18) for d, v in by_x.items()}
 
 
+# ---- DLMM (liquidity book) pools: volume and fees decoded from raw Swap logs ---------------------
+# Swap(address indexed sender, address indexed to, uint24 id, bytes32 amountsIn, bytes32 amountsOut,
+#      uint24 volatilityAccumulator, bytes32 totalFees, bytes32 protocolFees); bytes32 = X | Y << 128
+DLMM_SWAP = "0xad7d6f97abf51ce18e17a38f4d70e975be9c0708474987bb3e26ad21bd93ca70"
+# The two pools that carry about 99% of DLMM volume. Y is a dollar stablecoin in both (USDC);
+# (pool, name, decimals of X, decimals of Y). Checked: X = USDt and WAVAX, Y = USDC.
+DLMM_POOLS = (("0x16888ee58e706c253b821eaa637ae9b2cfea255c", "USDt/USDC", 6, 6),
+              ("0x8ac5707f8d4bde1d771d34c7afd81c3922b73379", "WAVAX/USDC", 18, 6))
+_M128 = (1 << 128) - 1
+
+
+def dlmm_day(pool, dx, dy, from_block, to_block):
+    """[volume, fees] in USD for one DLMM pool over a block range. Volume counts the input side; X is priced
+    at each swap's own execution price (USDC per X), so no outside price feed is involved."""
+    vol = fees = 0.0
+    for r in _logs(pool, "", from_block, to_block, topic0=DLMM_SWAP):
+        w = [int(r["data"][2 + 64 * i: 2 + 64 * (i + 1)], 16) for i in range(6)]
+        ix, iy = (w[1] & _M128) / 10 ** dx, (w[1] >> 128) / 10 ** dy
+        ox, oy = (w[2] & _M128) / 10 ** dx, (w[2] >> 128) / 10 ** dy
+        p = (iy + oy) / (ix + ox) if ix + ox else 0.0
+        vol += ix * p + iy
+        fees += (w[4] & _M128) / 10 ** dx * p + (w[4] >> 128) / 10 ** dy
+    return [vol, fees]
+
+
+def update_dlmm(cache_path, states, first_day, last_day, workers=2, log=print):
+    """cache[d][pool] = [volume, fees] from raw logs, for each day whose block range is known. Idempotent."""
+    cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
+    need = [d for d in day_range(first_day, last_day)
+            if (d not in cache or len(cache[d]) < len(DLMM_POOLS)) and d in states and add_days(d, 1) in states]
+    if need:
+        log(f"routescan: DLMM swap logs for {len(need)} days")
+
+        def work(d):
+            b0, b1 = states[d][0], states[add_days(d, 1)][0] - 1
+            try:
+                return d, {p: dlmm_day(p, dx, dy, b0, b1) for p, _, dx, dy in DLMM_POOLS}
+            except Exception as e:  # noqa: BLE001 - retried next run
+                log(f"  {d}: {type(e).__name__}: {str(e)[:140]}")
+                return d, None
+
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            for d, v in ex.map(work, need):
+                if v is not None:
+                    cache[d] = v
+        tmp = cache_path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(dict(sorted(cache.items())), f, separators=(",", ":"))
+        os.replace(tmp, cache_path)
+    return cache
+
+
 def count_swap_logs(pool, from_block, to_block):
     """Swap events emitted by one V3 CL pool in [from_block, to_block], read as raw logs from Routescan.
     (The public RPC caps eth_getLogs at 100 blocks, which would take hundreds of calls for one day.)"""
