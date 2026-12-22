@@ -42,6 +42,26 @@ def _full(series, start, end, name, rep, zero_before=True):
     return {d: (series.get(d) if d >= first else (0.0 if zero_before else None)) for d in S.day_range(start, end)}
 
 
+EUROP_EURC = "0xf132898ccbfdd557d5559b46e3ca26a8131edea2"
+
+
+def v3_tvl(pools, tokens):
+    """(series, filled days, unfilled days): sum of pool TVLs per day. The EUROP/EURC pool is taken from DefiLlama's
+    EUROP + EURC value on days the indexer prices it at zero."""
+    out, filled, unfilled = {}, [], []
+    for d, p in pools.items():
+        s = sum(p.values())
+        if p.get(EUROP_EURC) == 0:
+            v = tokens.get(d, {})
+            if v.get("EUROP") and v.get("EURC"):
+                s += v["EUROP"] + v["EURC"]
+                filled.append(d)
+            else:
+                unfilled.append(d)
+        out[d] = s
+    return out, filled, unfilled
+
+
 def build(now=None):
     now = now or datetime.now(timezone.utc)
     lcd = S.last_complete_day(now)
@@ -54,7 +74,7 @@ def build(now=None):
     # Current deployments (V3, V3 Legacy, DLMM): Pharaoh's indexer, from the V3 launch. It matches GeckoTerminal pool
     # candles to within 0.1%, while DefiLlama (which reads the same indexer in hourly windows) has had single days
     # far off (DLMM 2026-11-27: 8.5M vs 13.1M, GeckoTerminal agreed with the indexer).
-    # Earlier deployments (CL 2023, Legacy 2024) are not indexed: DefiLlama. TVL for all: DefiLlama (on-chain balances).
+    # Earlier deployments (CL 2023, Legacy 2024) are not indexed: DefiLlama. TVL: DefiLlama, except V3 (see v3_tvl).
     log("defillama: volume, fees, holder revenue, TVL per version")
     CURRENT = {"v3": "ClProtocolDayData", "v3_legacy": "LegacyProtocolDayData", "dlmm": "DLMMProtocolDayData"}
     lvol, tvl, fees, hrev, first_day = {}, {}, {}, {}, {}
@@ -97,6 +117,20 @@ def build(now=None):
         rep.compare_series(f"dlmm_vol_{p[:8]}", f"DLMM {name} daily volume: raw Swap logs decoded vs Pharaoh indexer, last 30 days",
                            {d: dl[d][p][0] for d in l30}, {d: (ixp[p].get(d) or {}).get("volume") for d in l30},
                            [d for d in l30 if dl[d][p][0] > 1e5], tol_pct=1.0)
+    # V3 TVL: DefiLlama had no UTY / yUTY price on many days and came out up to $8M low (2026-08-16: 13.2M vs 21.3M from
+    # on-chain balances); the indexer's own total dropped savUSD/avUSD from 2026-09-18 to 09-29. The sum over the
+    # indexer's pools matches on-chain balances, once the one pool it values at zero (EUROP/EURC) is added back.
+    llama_v3, tok_v3 = tvl["v3"], S.cut(L.tvl_tokens("pharaoh-v3"), lcd)
+    tvl["v3"], zeroed, unfilled = v3_tvl(S.cut(I.cl_pool_tvl(lcd), lcd), tok_v3)
+    tvl["v3"] = {d: v for d, v in tvl["v3"].items() if d >= V3_START}
+    rep.require("tvl_v3_europ", "TVL v3: EUROP/EURC pool valued from DefiLlama on days the indexer values it at zero",
+                not [d for d in unfilled if d in last30], f"{len(zeroed)} days filled, {len(unfilled)} without a value {unfilled[:3]}")
+    priced = [d for d in last30 if tok_v3.get(d, {}).get("UTY", 0) > 0 and d in llama_v3]
+    if priced:
+        rep.compare_series("tvl_v3_llama_30d", f"Daily TVL v3: sum of pools vs DefiLlama (on-chain balances), last 30 days, {len(priced)} days with a UTY price",
+                           tvl["v3"], llama_v3, priced, tol_pct=5.0)
+    else:
+        rep.skipped("tvl_v3_llama_30d", "Daily TVL v3: sum of pools vs DefiLlama", "DefiLlama has no UTY price in the last 30 days")
     start = min(min(v) for v in vol.values())
     days = S.day_range(start, lcd)
     for key, _, _ in L.VERSIONS:
@@ -158,15 +192,22 @@ def build(now=None):
     for key in ("v3", "dlmm"):
         rep.reconcile(f"vol_{key}_llama_30d", f"30-day volume {key}: Pharaoh indexer vs DefiLlama",
                       sum(vol[key][d] for d in last30), sum(lvol[key][d] for d in last30), tol_pct=5.0)
-        rep.reconcile(f"tvl_{key}_indexer", f"TVL {key} on {lcd}: DefiLlama (on-chain balances) vs Pharaoh indexer",
-                      tvl[key][lcd], (ix[key].get(lcd) or {}).get("tvl"), tol_pct=10.0)
+    rep.reconcile("tvl_dlmm_indexer", f"TVL dlmm on {lcd}: DefiLlama (on-chain balances) vs Pharaoh indexer",
+                  tvl["dlmm"][lcd], (ix["dlmm"].get(lcd) or {}).get("tvl"), tol_pct=10.0)
 
     log("indexer: pools")
-    pools = I.top_pools(25)
+    pools = I.top_pools(None)
+    ep = next((p for p in pools if p["pool"] == EUROP_EURC), None)
+    unpriced = ep is not None and ep["tvl"] == 0 and tok_v3.get(lcd, {}).get("EUROP")
+    if unpriced:
+        ep["tvl"] = tok_v3[lcd]["EUROP"] + tok_v3[lcd].get("EURC", 0.0)
+    pools = sorted(pools, key=lambda p: -p["tvl"])[:25]
     w30 = I.pool_window(pools, last30[0], lcd)
     for p in pools:
         w = w30.get(p["pool"], {})
         p["volume_30d"], p["fees_30d"] = w.get("volume", 0.0), w.get("fees", 0.0)
+    if unpriced and ep in pools:
+        ep["volume_30d"] = ep["fees_30d"] = None  # the indexer books this pool's trades at $0: unknown, not zero
     w7 = S.day_range(S.add_days(lcd, -6), lcd)
     cl = [p for p in pools if p["type"] == "V3 CL"]
     v7 = I.pool_window(cl, w7[0], lcd)

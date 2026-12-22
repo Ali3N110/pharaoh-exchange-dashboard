@@ -224,6 +224,31 @@ def pool_window(pools, first_day, last_day):
     return out
 
 
+def carry_forward(rows, last_day):
+    """rows [(day, pool, tvl)] -> {day: {pool: tvl}}. A pool has a row only on days it was used, so its last
+    known value holds until the next row."""
+    by = {}
+    for d, p, v in rows:
+        by.setdefault(d, []).append((p, v))
+    cur, out = {}, {}
+    for d in day_range(min(by), last_day):
+        cur.update(by.get(d, []))
+        out[d] = dict(cur)
+    return out
+
+
+def cl_pool_tvl(last_day):
+    """{day: {pool: TVL in USD}} for every V3 CL pool."""
+    rows, off = [], 0
+    while True:
+        r = gql("query($o:Int!){ items: ClPoolDayData(where:{chainId:{_eq:%d}}, order_by:{id:asc}, limit:%d, offset:$o)"
+                "{ pool startOfDay tvlUSD } }" % (CHAIN, PAGE), {"o": off})["items"]
+        rows += [(utc_day(int(x["startOfDay"])), x["pool"].split(":")[-1].lower(), float(x["tvlUSD"])) for x in r]
+        if len(r) < PAGE:
+            return carry_forward(rows, last_day)
+        off += PAGE
+
+
 def dlmm_pool_days(pool):
     """{day: {"volume", "fees"}} for one DLMM pool, whole history."""
     out, off = {}, 0

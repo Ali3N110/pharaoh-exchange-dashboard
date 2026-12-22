@@ -1,7 +1,7 @@
 {
  "last_complete_day": "2026-12-21",
  "summary": {
-  "pass": 64,
+  "pass": 65,
   "warn": 2,
   "fail": 0
  },
@@ -47,6 +47,29 @@
    "first_over": []
   },
   {
+   "id": "tvl_v3_europ",
+   "name": "TVL v3: EUROP/EURC pool valued from DefiLlama on days the indexer values it at zero",
+   "status": "pass",
+   "detail": "138 days filled, 0 without a value []"
+  },
+  {
+   "id": "tvl_v3_llama_30d",
+   "name": "Daily TVL v3: sum of pools vs DefiLlama (on-chain balances), last 30 days, 30 days with a UTY price",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 5.0,
+   "max_diff_pct": 0.8964,
+   "worst_day": {
+    "date": "2026-12-01",
+    "a": 26502285.376805298,
+    "b": 26264707.0
+   },
+   "mean_abs_diff_pct": 0.4863,
+   "first_over": []
+  },
+  {
    "id": "volume_v3_indexer_gaps",
    "name": "volume_v3_indexer: no missing days from its first day (2025-10-08) to 2026-12-21",
    "status": "pass",
@@ -72,7 +95,7 @@
   },
   {
    "id": "tvl_v3_gaps",
-   "name": "tvl_v3: no missing days from 2025-10-12",
+   "name": "tvl_v3: no missing days from 2025-10-08",
    "status": "pass",
    "detail": "missing=[]"
   },
@@ -80,7 +103,7 @@
    "id": "tvl_v3_filled",
    "name": "tvl_v3: days before DefiLlama's first TVL point filled from the indexer",
    "status": "pass",
-   "detail": "3 days, 2025-10-09 to 2025-10-11"
+   "detail": "0 days"
   },
   {
    "id": "volume_dlmm_indexer_gaps",
@@ -329,15 +352,6 @@
    "b": 720935196.0,
    "diff_pct": 0.1772,
    "tolerance_pct": 5.0
-  },
-  {
-   "id": "tvl_v3_indexer",
-   "name": "TVL v3 on 2026-12-21: DefiLlama (on-chain balances) vs Pharaoh indexer",
-   "status": "pass",
-   "a": 24448820.0,
-   "b": 23272768.799527504,
-   "diff_pct": 4.8103,
-   "tolerance_pct": 10.0
   },
   {
    "id": "vol_dlmm_llama_30d",

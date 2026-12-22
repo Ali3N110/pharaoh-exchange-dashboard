@@ -68,13 +68,13 @@
     share: { file: 'dex', title: 'Share of Avalanche DEX volume', unit: 'pct', series: [{ k: 'share_pct', label: 'Pharaoh share', agg: 'mean', wk: A => ratio(A('volume_defillama', 'sum'), A('avax_dex', 'sum'), 100) }],
       m: M('Pharaoh volume as DefiLlama reports it, divided by the volume of every DEX DefiLlama tracks on Avalanche, same day.', SRC.llamaAvax, 'Both numbers come from DefiLlama, so they use the same method (the volume charts use the indexer, which can differ on single days). Aggregator routing is not volume; it shows up at the DEX that filled the trade. Weekly view divides weekly totals.') },
     turnover: { file: 'dex', title: 'Volume to TVL', unit: 'x', series: [{ k: 'turnover', label: 'Daily volume / TVL', agg: 'mean', wk: A => ratio(A('volume', 'sum'), A('tvl', 'mean'), 1 / 7) }],
-      m: M('Daily volume divided by TVL at the end of the day: how many times the liquidity traded over in a day.', 'Volume: ' + SRC.dex + '. TVL: ' + SRC.llama, 'High values mean liquidity is used intensively (concentrated liquidity and stablecoin pools trade over many times a day). Weekly view is the weekly average daily volume divided by the weekly average TVL.') },
+      m: M('Daily volume divided by TVL at the end of the day: how many times the liquidity traded over in a day.', 'Volume: ' + SRC.dex + '. TVL: see the Total value locked chart', 'High values mean liquidity is used intensively (concentrated liquidity and stablecoin pools trade over many times a day). Weekly view is the weekly average daily volume divided by the weekly average TVL.') },
 
     tvl_by: { file: 'dex', title: 'Total value locked', unit: 'usd', type: 'stack', wide: true, split: 'By deployment',
       total: { k: 'tvl', label: 'Total TVL', agg: 'last' },
       series: [{ k: 'tvl_v3', label: 'V3 (CL)', agg: 'last' }, { k: 'tvl_dlmm', label: 'DLMM', agg: 'last' }, { k: 'tvl_v3_legacy', label: 'V3 Legacy', agg: 'last' }, { k: 'tvl_cl_old', label: 'CL (2023)', agg: 'last' }, { k: 'tvl_legacy_old', label: 'Legacy (2024)', agg: 'last' }],
-      m: M('USD value of tokens held in Pharaoh pools at the end of each UTC day, as DefiLlama counts it from on-chain balances.', SRC.llama,
-        'Moves with token prices as well as deposits. DefiLlama starts DLMM TVL on 2026-06-15; the month from the DLMM launch (2026-05-13) uses the Pharaoh indexer instead. The latest V3 and DLMM values are checked against the Pharaoh indexer (tolerance 10%: the two price tokens differently). The Dune version showed only the earlier deployments.') },
+      m: M('USD value of tokens held in Pharaoh pools at the end of each UTC day, from on-chain balances.', 'V3: sum of all V3 pools in the Pharaoh indexer. Other deployments: ' + SRC.llama,
+        'Moves with token prices as well as deposits. DefiLlama starts DLMM TVL on 2026-06-15; the month from the DLMM launch (2026-05-13) uses the Pharaoh indexer instead. V3 is summed pool by pool because both ready-made totals had errors: DefiLlama had no price for UTY on many days before 2026-09-18 (up to $8M too low), and the indexer total left out savUSD/avUSD from 2026-09-18 to 09-29. The EUROP/EURC pool uses the DefiLlama value where the indexer prices it at zero. Token balances read from the chain on sample days match the sum of pools within 1%. The Dune version showed only the earlier deployments.') },
 
     fees: { file: 'dex', title: 'Swap fees and the share paid to xPHAR voters', unit: 'usd', series: [{ k: 'fees', label: 'Swap fees', agg: 'sum' }, { k: 'holders_revenue', label: 'To xPHAR voters', agg: 'sum' }],
       m: M('Swap fees paid by traders per day, all deployments. "To xPHAR voters" is the part of the fees paid to xPHAR holders who voted for the pools (vote incentives not included).', SRC.dex,
@@ -402,8 +402,8 @@
       $('#pools-table').innerHTML = table(`Largest pools by TVL, ${p.as_of}`, ['Pool', 'Type', 'Fee', 'TVL', 'Volume 30d', 'Fees 30d', 'Volume / TVL'],
         p.top.map(r => [esc(r.name) + ` <span class="addr">${short(r.pool)}</span>`, esc(r.type),
           r.fee_tier ? (r.fee_tier / 1e4).toFixed(r.fee_tier < 100 ? 3 : 2) + '%' : (r.bin_step ? 'bin ' + esc(r.bin_step) : ''),
-          fmt(r.tvl, 'usd'), fmt(r.volume_30d, 'usd'), fmt(r.fees_30d, 'usd'), r.tvl ? (r.volume_30d / r.tvl).toFixed(1) + 'x' : 'n/a']),
-        "Current deployments (V3 CL, V3 Legacy, DLMM). TVL now and 30-day volume and fees from the Pharaoh indexer's pool day data. Fee is the pool's base fee; DLMM fees vary with volatility.");
+          fmt(r.tvl, 'usd'), r.volume_30d == null ? 'n/a' : fmt(r.volume_30d, 'usd'), r.fees_30d == null ? 'n/a' : fmt(r.fees_30d, 'usd'), r.tvl && r.volume_30d != null ? (r.volume_30d / r.tvl).toFixed(1) + 'x' : 'n/a']),
+        "Current deployments (V3 CL, V3 Legacy, DLMM). TVL now and 30-day volume and fees from the Pharaoh indexer's pool day data. EUROP/EURC is valued by DefiLlama and has no volume here, because the indexer has no price for it. Fee is the pool's base fee; DLMM fees vary with volatility.");
     }
   }
 

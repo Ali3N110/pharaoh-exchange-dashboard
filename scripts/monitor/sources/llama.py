@@ -45,6 +45,13 @@ def tvl(slug):
     return out
 
 
+def tvl_tokens(slug):
+    """{day: {TOKEN: USD}} behind the TVL series, with the same one-day shift as tvl()."""
+    rows = http_json(f"{LLAMA}/protocol/{slug}", timeout=120)["chainTvls"]["Avalanche"]["tokensInUsd"]
+    return {utc_day(int(r["date"]) - 86400): {k.upper(): float(v) for k, v in r["tokens"].items()}
+            for r in rows if int(r["date"]) % 86400 == 0}
+
+
 def tvl_now(slug):
     j = http_json(f"{LLAMA}/tvl/{slug}", timeout=60)
     return float(j)

@@ -166,6 +166,19 @@ class FullSeries(unittest.TestCase):
         self.assertFalse(r.failed())
 
 
+class V3Tvl(unittest.TestCase):
+    def test_carry_forward_keeps_quiet_pools(self):
+        from monitor.sources.indexer import carry_forward
+        got = carry_forward([("2026-01-01", "a", 5.0), ("2026-01-01", "b", 1.0), ("2026-01-03", "b", 0.0)], "2026-01-03")
+        self.assertEqual([sum(got[d].values()) for d in sorted(got)], [6.0, 6.0, 5.0])
+
+    def test_zero_priced_pool_is_filled_or_reported(self):
+        from monitor.build import EUROP_EURC, v3_tvl
+        pools = {"d1": {"a": 10.0, EUROP_EURC: 3.0}, "d2": {"a": 10.0, EUROP_EURC: 0.0}, "d3": {"a": 10.0, EUROP_EURC: 0.0}}
+        s, filled, unfilled = v3_tvl(pools, {"d1": {"EUROP": 9.0, "EURC": 9.0}, "d2": {"EUROP": 1.0, "EURC": 2.0}})
+        self.assertEqual((s, filled, unfilled), ({"d1": 13.0, "d2": 13.0, "d3": 10.0}, ["d2"], ["d3"]))
+
+
 class DlmmDecode(unittest.TestCase):
     def test_volume_and_fees_from_packed_amounts(self):
         from monitor.sources import chain as C

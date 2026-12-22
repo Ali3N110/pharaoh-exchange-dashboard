@@ -87,6 +87,13 @@ def ix_days(entity, first, last):
     return out
 
 
+def llama_tvl(slug, d):
+    """End-of-day TVL: DefiLlama's point stamped 00:00 UTC of the next day."""
+    d = d if isinstance(d, date) else date.fromisoformat(d)
+    pts = {int(r["date"]): r["totalLiquidityUSD"] for r in get(f"https://api.llama.fi/protocol/{slug}")["chainTvls"]["Avalanche"]["tvl"]}
+    return pts[midnight(d + timedelta(days=1))]
+
+
 def distinct_traders(d):
     """Every ClSwap and LegacySwap origin on day d, paged by id, counted in Python."""
     a, b = midnight(d), midnight(d) + 86400
@@ -131,11 +138,11 @@ def main():
     row("Volume, last 30 days", k["volume_30d"]["value"], llama_30d("dexs/{}"), "DefiLlama, five adapters", 5.0)
     row("Swap fees, last 30 days", k["fees_30d"]["value"], llama_30d("fees/{}?dataType=dailyFees"), "DefiLlama, five adapters", 10.0)
 
-    # 3. TVL of the current deployments: indexer (published values are DefiLlama, priced from on-chain balances)
+    # 3. TVL of the current deployments: DefiLlama's three adapters, priced from on-chain balances (published V3 is the sum of the indexer's pools)
     dex = json.load(open(os.path.join(ROOT, "data", "dex.json")))
     cur = sum(dex[c][-1] for c in ("tvl_v3", "tvl_dlmm", "tvl_v3_legacy"))
     ix = [ix_days(e, lcd, lcd) for e in ("ClProtocolDayData", "LegacyProtocolDayData", "DLMMProtocolDayData")]
-    row("TVL, V3 + Legacy + DLMM", cur, sum(float(t[lcd]["tvlUSD"]) for t in ix if lcd in t), "indexer protocol day data", 10.0)
+    row("TVL, V3 + Legacy + DLMM", cur, sum(llama_tvl(s, lcd) for s in ("pharaoh-v3", "pharaoh-dlmm", "pharaoh-v3-legacy")), "DefiLlama, three adapters", 5.0)
 
     # 4. Traders on the last day: every swap row fetched and counted (pipeline pages distinct origins)
     row(f"Traders on {lcd}", trades["traders"][-1], distinct_traders(lcd), "all ClSwap+LegacySwap origins counted in Python", 0.0)

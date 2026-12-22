@@ -109,6 +109,7 @@ def swap_logs(pool, b0, b1):
     return res
 
 
+EUROP_EURC = "0xf132898ccbfdd557d5559b46e3ca26a8131edea2"
 DLMM_SWAP = "0xad7d6f97abf51ce18e17a38f4d70e975be9c0708474987bb3e26ad21bd93ca70"
 # (pool, name, decimals of token X, decimals of token Y); X is the lower 128 bits of the packed amounts
 DLMM_POOLS = (("0x16888ee58e706c253b821eaa637ae9b2cfea255c", "USDt/USDC", 6, 6),
@@ -138,6 +139,44 @@ def dlmm_day(pool, b0, b1, dx, dy):
     return vol, fee
 
 
+MULTICALL = "0xca11bde05977b3631167028862be2a173976ca11"
+
+
+def balances(pairs, block):
+    """balanceOf(pool) for (pool, token) pairs at one block, through Multicall3 aggregate3. A failed read raises."""
+    w = lambda n: format(n, "064x")  # noqa: E731
+    out = []
+    for k in range(0, len(pairs), 12):
+        part = pairs[k:k + 12]
+        items = [w(int(t, 16)) + w(0) + w(96) + w(36) + ("70a08231" + p[2:].rjust(64, "0")).ljust(128, "0") for p, t in part]
+        heads = [w(32 * len(items) + i * len(items[0]) // 2) for i in range(len(items))]
+        h = call("eth_call", [{"to": MULTICALL, "data": "0x82ad56cb" + w(32) + w(len(items)) + "".join(heads) + "".join(items)}, hex(block)])[2:]
+        at = lambda b: int(h[2 * b:2 * b + 64], 16)  # noqa: E731,B023
+        got = [64 + at(64 + 32 * i) for i in range(at(32))]
+        assert len(got) == len(part), "multicall: missing results"
+        out += [at(p + 96) for p in got]
+    return out
+
+
+def v3_tvl_chain(d):
+    """V3 TVL at the end of day d: token balances of every pool over $50K, priced by DefiLlama, plus the small
+    pools as the indexer has them. Returns (USD, symbols without a price)."""
+    nx = date.fromisoformat(d) + timedelta(days=1)
+    rows = q('{ x: ClPoolDayData(where:{chainId:{_eq:43114}, startOfDay:{_lte:%d}}, distinct_on:pool, order_by:[{pool:asc},{startOfDay:desc}], limit:1000){ pool tvlUSD } }'
+             % midnight(date.fromisoformat(d)))["x"]
+    assert len(rows) < 1000, "more than 1000 pools: page this query"
+    big = [r["pool"] for r in rows if float(r["tvlUSD"]) > 50000 or r["pool"].lower().endswith(EUROP_EURC[2:])]
+    pools = q("{ x: ClPool(where:{id:{_in:[%s]}}){ id token0 token1 } }" % ",".join(f'"{p}"' for p in big))["x"]
+    a = lambda s: s.split(":")[-1].lower()  # noqa: E731
+    pairs = [(a(p["id"]), a(t)) for p in pools for t in (p["token0"], p["token1"])]
+    toks = sorted({t for _, t in pairs})
+    info = {a(t["address"]): t for t in q("{ x: Token(where:{chainId:{_eq:43114}, address:{_in:[%s]}}){ address symbol decimals } }" % ",".join(f'"{t}"' for t in toks))["x"]}
+    px = {k.split(":")[1].lower(): v["price"] for k, v in get(f"https://coins.llama.fi/prices/historical/{midnight(nx)}/" + ",".join("avax:" + t for t in toks) + "?searchWidth=6h")["coins"].items()}
+    bal = balances(pairs, first_block_at(midnight(nx)) - 1)
+    usd = sum(b / 10 ** int(info[t]["decimals"]) * px.get(t, 0) for (_, t), b in zip(pairs, bal))
+    return usd + sum(float(r["tvlUSD"]) for r in rows if r["pool"] not in big), [info[t]["symbol"] for t in toks if t not in px]
+
+
 def eth_call(to, data, block):
     r = call("eth_call", [{"to": to, "data": data}, hex(block)])
     return 0 if r == "0x" else int(r, 16)
@@ -160,7 +199,7 @@ def main():
             "DefiLlama reads the same indexer in hourly windows")
     for key, slug in (("vol_cl_old", "pharaoh-cl"), ("vol_legacy_old", "pharaoh-legacy")):
         compare("volume", f"{key} vs DefiLlama {slug} (published from it), all days", dex[key], lv[slug], alld, 0.01, 1)
-    byvol = sorted(pools, key=lambda p: -p.get("volume_30d", 0))
+    byvol = sorted(pools, key=lambda p: -(p.get("volume_30d") or 0))
     picks = [p for p in byvol if p["type"] == "V3 CL"][:4] + [p for p in byvol if p["type"] == "DLMM"][:2]
     share = sum(p.get("volume_30d", 0) for p in picks) / max(1, sum(dex["volume"][d] or 0 for d in d90[-30:])) * 100
     for p in picks:
@@ -215,11 +254,18 @@ def main():
                           ("holders_share", "holders_share_pct", lambda d: dex["holders_revenue"][d] / dex["fees"][d] * 100 if dex["fees"][d] else None)):
         compare(chart, "recomputed from volume, TVL and fees columns, all days", dex[col], {d: f(d) for d in alld}, alld, 0.001)
 
-    # ---- TVL: DefiLlama (published) vs the Pharaoh indexer for the two big deployments
-    for key, ent in (("tvl_v3", "ClProtocolDayData"), ("tvl_dlmm", "DLMMProtocolDayData"), ("tvl_v3_legacy", "LegacyProtocolDayData")):
+    # ---- TVL: DefiLlama (published) vs the Pharaoh indexer; V3 also vs token balances on chain
+    raw = get("https://api.llama.fi/protocol/pharaoh-v3")["chainTvls"]["Avalanche"]
+    lt = {day_of(r["date"] - 86400): r["totalLiquidityUSD"] for r in raw["tvl"] if r["date"] % 86400 == 0}
+    priced = {day_of(r["date"] - 86400) for r in raw["tokensInUsd"] if r["date"] % 86400 == 0 and r["tokens"].get("UTY")}
+    compare("tvl", "tvl_v3: sum of pools vs DefiLlama, days since 2026-09-18 with a UTY price", dex["tvl_v3"], lt,
+            [d for d in alld if d >= "2026-09-18" and d in priced], 5.0, note="2026-10-29 settled by chain balances below", soft=True)
+    for d in (ds(lcd), "2026-10-29", "2026-09-24", "2026-03-01"):
+        v, no = v3_tvl_chain(d)
+        compare("tvl", f"tvl_v3 on {d}: token balances read from the chain", dex["tvl_v3"], {d: v}, [d], 2.0, note=f"no price: {no}")
+    for key, ent in (("tvl_dlmm", "DLMMProtocolDayData"), ("tvl_v3_legacy", "LegacyProtocolDayData")):
         ix = ix_all(ent, "tvlUSD")
-        compare("tvl", f"{key}: DefiLlama vs indexer, last 90 days", dex[key], {d: float(r["tvlUSD"]) for d, r in ix.items()}, d90, 15.0, 5e4,
-                "the two price some tokens differently", soft=True)
+        compare("tvl", f"{key}: DefiLlama vs indexer, last 90 days", dex[key], {d: float(r["tvlUSD"]) for d, r in ix.items()}, d90, 15.0, 5e4)
 
     # ---- Fees and voter fees (published from the indexer for current deployments) vs DefiLlama
     for key, slug in (("fees_v3", "pharaoh-v3"), ("fees_dlmm", "pharaoh-dlmm")):
